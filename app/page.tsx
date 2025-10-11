@@ -4,9 +4,6 @@ import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
-// === XVOHSOME — Electric Indigo Theme ===
-// Palette: Night #0A0A0A (bg), Electric Indigo #6333DC (primary), White #FFFFFF, Mountbatten Pink #927BA4 (accent)
-
 const COLORS = {
   night: "#0A0A0A",
   indigo: "#6333DC",
@@ -15,19 +12,13 @@ const COLORS = {
 };
 
 const SPOTIFY_EMBED_URL =
-  "https://open.spotify.com/embed/playlist/6LMvU0jjH3ddh5jxSLDjzE?utm_source=generator"; // your playlist
+  "https://open.spotify.com/embed/playlist/6LMvU0jjH3ddh5jxSLDjzE?utm_source=generator";
 
 export default function XvohsomeY2K() {
   return (
-    <div
-      className="min-h-screen text-zinc-100 relative overflow-hidden"
-      style={{
-        backgroundColor: COLORS.night,
-      }}
-    >
+    <div className="min-h-screen text-zinc-100 relative overflow-hidden" style={{ backgroundColor: COLORS.night }}>
       <BgSystem />
-      <TopBar />
-      <Hero />
+      <Hero /> {/* <-- restored */}
       <Ticker />
       <Panels />
       <Footer />
@@ -35,19 +26,14 @@ export default function XvohsomeY2K() {
   );
 }
 
-// ===== Background System: grid + glow + scanlines =====
+/* ===== Background System ===== */
 function BgSystem() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-      {/* deep vignette with Electric Indigo */}
       <div
         className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(120% 80% at 50% -10%, rgba(99,51,220,0.22), transparent 60%)",
-        }}
+        style={{ background: "radial-gradient(120% 80% at 50% -10%, rgba(99,51,220,0.22), transparent 60%)" }}
       />
-      {/* diagonal grid */}
       <div
         className="absolute inset-0 opacity-20 mix-blend-screen"
         style={{
@@ -57,24 +43,12 @@ function BgSystem() {
           backgroundPosition: "0 0, 12px 12px",
         }}
       />
-      {/* soft neon blobs — Indigo & Mountbatten Pink */}
-      <div
-        className="absolute -top-24 -left-20 h-[42rem] w-[42rem] rounded-full blur-[100px]"
-        style={{ backgroundColor: "rgba(99,51,220,0.28)" }}
-      />
-      <div
-        className="absolute top-40 -right-24 h-[36rem] w-[36rem] rounded-full blur-[110px]"
-        style={{ backgroundColor: "rgba(146,123,164,0.28)" }}
-      />
-      {/* CRT scanlines */}
+      <div className="absolute -top-24 -left-20 h-[42rem] w-[42rem] rounded-full blur-[100px]" style={{ backgroundColor: "rgba(99,51,220,0.28)" }} />
+      <div className="absolute top-40 -right-24 h-[36rem] w-[36rem] rounded-full blur-[110px]" style={{ backgroundColor: "rgba(146,123,164,0.28)" }} />
       <div
         className="absolute inset-0 opacity-[0.12]"
-        style={{
-          backgroundImage: "linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px)",
-          backgroundSize: "100% 3px",
-        }}
+        style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px)", backgroundSize: "100% 3px" }}
       />
-      {/* subtle noise */}
       <NoiseLayer />
     </div>
   );
@@ -105,73 +79,22 @@ function NoiseLayer() {
   return <canvas ref={ref} className="absolute inset-0 mix-blend-overlay" />;
 }
 
-// ===== Top bar with chrome-y buttons =====
-function TopBar() {
+function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 backdrop-blur border-b" style={{ borderColor: "rgba(255,255,255,0.08)", background: "rgba(0,0,0,0.35)" }}>
-      <div className="mx-auto max-w-7xl px-4 md:px-6 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="inline-flex gap-1">
-            <Dot color="#FF5555" />
-            <Dot color="#FFCA55" />
-            <Dot color="#4ADE80" />
-          </span>
-          <span className="font-semibold tracking-[0.12em] text-sm uppercase" style={{ color: "#DADAE2" }}>xvohsome // electric indigo</span>
-        </div>
-        <nav className="hidden md:flex items-center gap-2">
-  <Link href="/my-music" className="px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl border border-white/15 bg-gradient-to-b from-zinc-900/80 to-black/60 hover:from-[#6333DC4D] hover:to-[#927BA433] transition">
-    My Music
-  </Link>
-  <Link href="/services" className="px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl border border-white/15 bg-gradient-to-b from-zinc-900/80 to-black/60 hover:from-[#6333DC4D] hover:to-[#927BA433] transition">
-    Services
-  </Link>
-  <Link href="/beat-store" className="px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl border border-white/15 bg-gradient-to-b from-zinc-900/80 to-black/60 hover:from-[#6333DC4D] hover:to-[#927BA433] transition">
-    Beat Store
-  </Link>
-  <Link href="/contact" className="px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl border border-white/15 bg-gradient-to-b from-zinc-900/80 to-black/60 hover:from-[#6333DC4D] hover:to-[#927BA433] transition">
-    Contact
-  </Link>
-</nav>
-      </div>
-    </header>
+    <Link
+      href={href}
+      className="px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl border border-white/15 bg-gradient-to-b from-zinc-900/80 to-black/60 hover:from-[#6333DC4D] hover:to-[#927BA433] transition"
+    >
+      {children}
+    </Link>
   );
 }
 
 function Dot({ color }: { color: string }) {
-  return (
-    <i
-      className={`h-3 w-3 rounded-full shadow-[0_0_10px]`}
-      style={{ backgroundColor: color, boxShadow: `0 0 10px ${color}AA` }}
-    />
-  );
+  return <i className="h-3 w-3 rounded-full" style={{ backgroundColor: color, boxShadow: `0 0 10px ${color}AA` }} />;
 }
 
-function NeoBtn({ href = "#", children }: { href?: string; children: any }) {
-  return (
-    <a
-      href={href}
-      className="px-4 py-2 text-xs font-semibold uppercase tracking-widest rounded-xl transition"
-      style={{
-        color: COLORS.white,
-        border: "1px solid rgba(255,255,255,0.15)",
-        background:
-          "linear-gradient(180deg, rgba(146,123,164,0.12), rgba(0,0,0,0.5))",
-      }}
-      onMouseOver={(e) =>
-        ((e.currentTarget as HTMLAnchorElement).style.background =
-          "linear-gradient(180deg, rgba(99,51,220,0.25), rgba(146,123,164,0.2))")
-      }
-      onMouseOut={(e) =>
-        ((e.currentTarget as HTMLAnchorElement).style.background =
-          "linear-gradient(180deg, rgba(146,123,164,0.12), rgba(0,0,0,0.5))")
-      }
-    >
-      {children}
-    </a>
-  );
-}
-
-// ===== HERO =====
+/* ===== HERO ===== */
 function Hero() {
   return (
     <section className="mx-auto max-w-7xl px-4 md:px-6 pt-10 md:pt-16">
@@ -186,23 +109,23 @@ function Hero() {
           >
             <span
               className="block text-transparent bg-clip-text"
-              style={{
-                backgroundImage: `linear-gradient(90deg, ${COLORS.indigo}, ${COLORS.pink}, ${COLORS.white})`,
-              }}
+              style={{ backgroundImage: `linear-gradient(90deg, ${COLORS.indigo}, ${COLORS.pink}, ${COLORS.white})` }}
             >
               XVOHSOME
             </span>
             VAULT
           </motion.h1>
           <p className="mt-4 max-w-xl" style={{ color: "#C7C7D1" }}>
-            Lofi house & deep electronic cuts with a nostalgic, early‑web sheen. Electric indigo glow. Mountbatten haze.
+          Deep, dreamy grooves blending lo-fi textures and hypnotic house and techno rhythms. Future nostalgia.
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
-            <CtaPrimary href="#listen">Play Playlist</CtaPrimary>
-            <CtaGhost href="#beatstore">Open Beat Store</CtaGhost>
+            <CtaPrimary href="/my-music">Listen on Spotify</CtaPrimary>
+            <CtaGhost href="/beat-store">Open Beat Store</CtaGhost> {/* <-- fixed link */}
           </div>
           <ul className="mt-5 text-xs flex flex-wrap gap-x-4 gap-y-1" style={{ color: "#A8A8B6" }}>
-
+            <li>💿 Limited drops</li>
+            <li>🕹️ Y2K UI</li>
+            <li>🌌 Dark by default</li>
           </ul>
         </div>
         <motion.div initial={{ opacity: 0, scale: .98 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: .1, duration: .5 }}>
@@ -212,10 +135,44 @@ function Hero() {
     </section>
   );
 }
+function StatsStrip() {
+  const items = [
+    { label: "Spotify Monthly", value: "128,940" },  // TODO: podmień danymi
+    { label: "Spotify Followers", value: "5,231" },
+    { label: "YouTube Subs", value: "2,418" },
+    { label: "TikTok Followers", value: "9,870" },
+    { label: "Newsletter", value: "1,204" },
+  ];
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 md:px-6 pt-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {items.map((it) => (
+          <div
+            key={it.label}
+            className="rounded-2xl ring-1 p-4 text-center"
+            style={{
+              borderColor: "rgba(255,255,255,0.12)",
+              background: "linear-gradient(135deg, #0B0B10, #141420)",
+            }}
+          >
+            <div className="text-2xl font-extrabold" style={{ textShadow: "0 0 10px rgba(99,51,220,.45)" }}>
+              {it.value}
+            </div>
+            <div className="text-xs mt-1 text-zinc-400 uppercase tracking-widest">
+              {it.label}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] text-zinc-500 mt-3 text-center">Last updated: 2025-10-01</p>
+    </section>
+  );
+}
 
 function CtaPrimary({ href, children }: { href: string; children: any }) {
   return (
-    <a
+    <Link
       href={href}
       className="inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-bold uppercase tracking-wider ring-1 transition"
       style={{
@@ -224,29 +181,21 @@ function CtaPrimary({ href, children }: { href: string; children: any }) {
         background: `linear-gradient(180deg, ${COLORS.indigo}, ${COLORS.pink})`,
         boxShadow: `0 10px 25px ${COLORS.indigo}59`,
       }}
-      onMouseOver={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = `linear-gradient(180deg, ${COLORS.indigo}, ${COLORS.indigo})`)}
-      onMouseOut={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = `linear-gradient(180deg, ${COLORS.indigo}, ${COLORS.pink})`)}
     >
       {children}
-    </a>
+    </Link>
   );
 }
 
 function CtaGhost({ href, children }: { href: string; children: any }) {
   return (
-    <a
+    <Link
       href={href}
       className="inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-bold uppercase tracking-wider ring-1 transition"
-      style={{
-        color: COLORS.white,
-        borderColor: "rgba(255,255,255,0.15)",
-        background: "rgba(255,255,255,0.06)",
-      }}
-      onMouseOver={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = "rgba(146,123,164,0.16)")}
-      onMouseOut={(e) => ((e.currentTarget as HTMLAnchorElement).style.background = "rgba(255,255,255,0.06)")}
+      style={{ color: COLORS.white, borderColor: "rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.06)" }}
     >
       {children}
-    </a>
+    </Link>
   );
 }
 
@@ -254,15 +203,9 @@ function PlayerCard() {
   return (
     <div
       className="relative rounded-3xl p-1 ring-1 shadow-[0_20px_60px_rgba(0,0,0,0.5)]"
-      style={{
-        background: `linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06))`,
-        borderColor: "rgba(255,255,255,0.25)",
-      }}
+      style={{ background: `linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06))`, borderColor: "rgba(255,255,255,0.25)" }}
     >
-      <div
-        className="rounded-3xl p-4"
-        style={{ background: "linear-gradient(135deg, #0B0B10, #111216)" }}
-      >
+      <div className="rounded-3xl p-4" style={{ background: "linear-gradient(135deg, #0B0B10, #111216)" }}>
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs uppercase tracking-[0.3em]" style={{ color: "#9EA0B8" }}>now playing</span>
           <span className="text-xs" style={{ color: COLORS.pink }}>xvohsome.fm</span>
@@ -291,14 +234,13 @@ function Knob() {
       style={{
         background: "linear-gradient(180deg, #6B6B78, #2F2F38)",
         borderColor: "rgba(255,255,255,0.2)",
-        boxShadow:
-          "inset 0 2px 2px rgba(255,255,255,.2), inset 0 -2px 4px rgba(0,0,0,.5)",
+        boxShadow: "inset 0 2px 2px rgba(255,255,255,.2), inset 0 -2px 4px rgba(0,0,0,.5)",
       }}
     />
   );
 }
 
-// ===== Scrolling ticker / marquee =====
+/* ===== Ticker ===== */
 function Ticker() {
   return (
     <div className="mt-10 backdrop-blur border-y" style={{ borderColor: "rgba(255,255,255,0.08)", background: "rgba(0,0,0,0.3)" }}>
@@ -310,26 +252,25 @@ function Ticker() {
           className="whitespace-nowrap text-sm uppercase tracking-[0.35em] py-3"
           style={{ color: "#D9D9E2" }}
         >
-          ✦ NEW: Limited cassette drop · ✦ Custom beats available · ✦ Follow @xvohsome · ✦ Pre‑save the next single · ✦
+          ✦ NEW: Limited cassette drop · ✦ Custom beats available · ✦ Follow @xvohsome · ✦ Pre-save the next single · ✦
         </motion.div>
       </div>
     </div>
   );
 }
 
-// ===== Panels (3 cards) =====
+/* ===== Panels ===== */
 function Panels() {
   return (
     <section id="music" className="mx-auto max-w-7xl px-4 md:px-6 py-14">
       <div className="grid md:grid-cols-3 gap-6">
-      // Panels() – change hrefs
-<Panel title="My Music" desc="Stream EPs, singles & live sets across platforms." href="/my-music" />
-<Panel title="Production Services" desc="Custom beats, mixing, mastering & sound design." href="/services" />
-<Panel title="Beat Store" desc="Buy non-exclusive or exclusive beats, previews & licenses." href="/beat-store" />
-
+        {/* Panels – linked to real routes */}
+        <Panel title="My Music" desc="Stream EPs, singles & live sets across platforms." href="/my-music" />
+        <Panel title="Production Services" desc="Custom beats, mixing, mastering & sound design." href="/services" />
+        <Panel title="Beat Store" desc="Buy non-exclusive or exclusive beats, previews & licenses." href="/beat-store" />
       </div>
       <div className="mt-10 flex items-center justify-center">
-        <CtaPrimary href="#contact">Request a Custom Beat</CtaPrimary>
+        <CtaPrimary href="/beat-store">Request a Custom Beat</CtaPrimary>
       </div>
     </section>
   );
@@ -340,21 +281,11 @@ function Panel({ title, desc, href }: { title: string; desc: string; href: strin
     <a
       href={href}
       className="group relative rounded-3xl p-5 overflow-hidden ring-1 shadow-[0_20px_60px_rgba(0,0,0,.45)]"
-      style={{
-        background: "linear-gradient(135deg, #0B0B10, #141420)",
-        borderColor: "rgba(255,255,255,0.15)",
-      }}
+      style={{ background: "linear-gradient(135deg, #0B0B10, #141420)", borderColor: "rgba(255,255,255,0.15)" }}
     >
-      <div
-        className="absolute -top-16 -right-16 h-40 w-40 rounded-full blur-3xl transition"
-        style={{ backgroundColor: "rgba(146,123,164,0.25)" }}
-      />
-      <h3 className="text-lg font-semibold tracking-wide" style={{ textShadow: `0 0 10px ${COLORS.indigo}59` }}>
-        {title}
-      </h3>
-      <p className="mt-1 text-sm" style={{ color: "#A6A7B8" }}>
-        {desc}
-      </p>
+      <div className="absolute -top-16 -right-16 h-40 w-40 rounded-full blur-3xl transition" style={{ backgroundColor: "rgba(146,123,164,0.25)" }} />
+      <h3 className="text-lg font-semibold tracking-wide" style={{ textShadow: `0 0 10px ${COLORS.indigo}59` }}>{title}</h3>
+      <p className="mt-1 text-sm" style={{ color: "#A6A7B8" }}>{desc}</p>
       <div className="mt-4 inline-flex items-center gap-2 text-xs transition" style={{ color: COLORS.indigo }}>
         Explore <span className="i-lucide-chevron-right" />
       </div>
@@ -365,7 +296,7 @@ function Panel({ title, desc, href }: { title: string; desc: string; href: strin
   );
 }
 
-// ===== Footer =====
+/* ===== Footer ===== */
 function Footer() {
   return (
     <footer id="contact" className="border-t" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
