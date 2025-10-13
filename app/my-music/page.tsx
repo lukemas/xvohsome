@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
@@ -15,10 +15,10 @@ const COLORS = {
 type Release = {
   id: string;
   title: string;
-  year: number;                 // do filtrowania/sekcji
-  date: string;                 // ISO (YYYY-MM-DD) do sortu w obrębie roku
+  year: number;
+  date: string; // ISO (YYYY-MM-DD)
   type: "Single" | "EP" | "Album" | "Live";
-  cover: string;                // /images/...
+  cover: string; // /images/...
   tags?: string[];
   links?: {
     spotify?: string;
@@ -28,81 +28,44 @@ type Release = {
   };
 };
 
-/** PRZYKŁADOWE DANE – podmień własnymi (dodawaj kolejne obiekty) */
-const RELEASES: Release[] = [
-  {
-    id: "xv-2025-01",
-    title: "Future Classics Vol. 2",
-    year: 2025,
-    date: "2025-09-05",
-    type: "EP",
-    cover: "/images/future-classics-vol2.jpg",
-    tags: ["lofi house", "deep", "tape"],
-    links: {
-      spotify: "https://open.spotify.com/",
-      youtube: "https://youtube.com/",
-      bandcamp: "https://bandcamp.com/",
-    },
-  },
-  {
-    id: "xv-2025-02",
-    title: "Midnight Chrome",
-    year: 2025,
-    date: "2025-06-21",
-    type: "Single",
-    cover: "/images/midnight-chrome.jpg",
-    tags: ["club", "analog"],
-    links: {
-      spotify: "https://open.spotify.com/",
-      youtube: "https://youtube.com/",
-    },
-  },
-  {
-    id: "xv-2024-01",
-    title: "Neon Dust",
-    year: 2024,
-    date: "2024-11-10",
-    type: "EP",
-    cover: "/images/neon-dust.jpg",
-    tags: ["lofi", "deep"],
-    links: {
-      spotify: "https://open.spotify.com/",
-      youtube: "https://youtube.com/",
-      bandcamp: "https://bandcamp.com/",
-    },
-  },
-  {
-    id: "xv-2024-02",
-    title: "Dial-Up Dreams",
-    year: 2024,
-    date: "2024-05-03",
-    type: "Single",
-    cover: "/images/dialup-dreams.jpg",
-    tags: ["y2k", "retro-future"],
-    links: {
-      spotify: "https://open.spotify.com/",
-    },
-  },
-];
-
 export default function MyMusicPage() {
   const [yearFilter, setYearFilter] = useState<number | "ALL">("ALL");
+  const [data, setData] = useState<Release[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState<string | null>(null);
 
-  // Lata dostępne w danych (posortowane malejąco)
-  const years = useMemo(
-    () =>
-      Array.from(new Set(RELEASES.map((r) => r.year))).sort((a, b) => b - a),
-    []
-  );
+  // Pobierz dane z Laravela (Nginx proxy -> /api/releases)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoading(true);
+        setErr(null);
+        const res = await fetch("/api/releases", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json: Release[] = await res.json();
+        if (!cancelled) setData(json);
+      } catch (e: any) {
+        if (!cancelled) setErr(e?.message ?? "Błąd pobierania");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Lata (malejąco)
+  const years = useMemo(() => {
+    if (!data) return [];
+    return Array.from(new Set(data.map((r) => r.year))).sort((a, b) => b - a);
+  }, [data]);
 
   // Filtr + grupowanie po roku; sekcje malejąco
   const sections = useMemo(() => {
+    if (!data) return [];
     const source =
-      yearFilter === "ALL"
-        ? RELEASES
-        : RELEASES.filter((r) => r.year === yearFilter);
+      yearFilter === "ALL" ? data : data.filter((r) => r.year === yearFilter);
 
-    // posortuj globalnie malejąco rok, a w środku roku — po dacie malejąco
     const grouped = new Map<number, Release[]>();
     for (const r of source) {
       if (!grouped.has(r.year)) grouped.set(r.year, []);
@@ -116,7 +79,7 @@ export default function MyMusicPage() {
         .sort((a, b) => +new Date(b.date) - +new Date(a.date));
       return { year: y, items };
     });
-  }, [yearFilter]);
+  }, [data, yearFilter]);
 
   return (
     <main
@@ -140,26 +103,31 @@ export default function MyMusicPage() {
 
       {/* Filtr po roku */}
       <section className="mx-auto max-w-7xl px-4 md:px-6 py-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterChip
-            active={yearFilter === "ALL"}
-            onClick={() => setYearFilter("ALL")}
-          >
-            Wszystko
-          </FilterChip>
-          {years.map((y) => (
+        {loading && <p className="text-zinc-400">Ładowanie wydań…</p>}
+        {err && <p className="text-red-400">Błąd: {err}</p>}
+
+        {data && (
+          <div className="flex flex-wrap items-center gap-2">
             <FilterChip
-              key={y}
-              active={yearFilter === y}
-              onClick={() => setYearFilter(y)}
+              active={yearFilter === "ALL"}
+              onClick={() => setYearFilter("ALL")}
             >
-              {y}
+              Wszystko
             </FilterChip>
-          ))}
-          <div className="ml-auto text-xs text-zinc-500">
-            Razem: {RELEASES.length}
+            {years.map((y) => (
+              <FilterChip
+                key={y}
+                active={yearFilter === y}
+                onClick={() => setYearFilter(y)}
+              >
+                {y}
+              </FilterChip>
+            ))}
+            <div className="ml-auto text-xs text-zinc-500">
+              Razem: {data.length}
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Sekcje rocznikowe */}
@@ -168,8 +136,7 @@ export default function MyMusicPage() {
           <YearSection key={year} year={year} items={items} />
         ))}
 
-        {/* Brak wyników */}
-        {sections.length === 0 && (
+        {data && sections.length === 0 && (
           <p className="text-zinc-400">Brak wydań dla wybranego filtra.</p>
         )}
       </section>
@@ -257,12 +224,14 @@ function ReleaseCard({ release }: { release: Release }) {
           alt={release.title}
           className="w-full aspect-square object-cover"
         />
-        <span className="absolute left-3 top-3 text-[11px] px-2 py-1 rounded-full ring-1"
+        <span
+          className="absolute left-3 top-3 text-[11px] px-2 py-1 rounded-full ring-1"
           style={{
             background: "rgba(0,0,0,0.55)",
             color: COLORS.white,
             borderColor: "rgba(255,255,255,0.2)",
-          }}>
+          }}
+        >
           {release.type}
         </span>
       </div>
