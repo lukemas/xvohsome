@@ -29,6 +29,30 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async rewrites() {
+    return [
+      {
+        source: '/storage/:path*',
+        destination: 'http://nginx:80/storage/:path*',
+      },
+    ];
+  },
+  // Exclude Laravel backend from Next.js build
+  turbopack: {
+    rules: {
+      '*.php': {
+        loaders: ['ignore-loader'],
+      },
+    },
+  },
+  // Ignore Laravel backend directory
+  webpack: (config) => {
+    config.watchOptions = {
+      ...config.watchOptions,
+      ignored: ['**/app/backend/**'],
+    };
+    return config;
+  },
 };
 
 export default nextConfig;

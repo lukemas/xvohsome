@@ -52,7 +52,8 @@ services:
     volumes:
       - ./:/app
     ports:
-      - "3000:3000"
+      - "3004:3000"
 
 volumes:
   mysql_data:
+

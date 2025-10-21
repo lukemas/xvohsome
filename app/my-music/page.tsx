@@ -241,24 +241,6 @@ function ReleaseCard({ release }: { release: Release }) {
           {release.year} • {new Date(release.date).toLocaleDateString()}
         </p>
 
-        {release.tags && release.tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {release.tags.map((t) => (
-              <span
-                key={t}
-                className="text-[10px] rounded-full px-2 py-1 ring-1"
-                style={{
-                  color: COLORS.white,
-                  borderColor: "rgba(255,255,255,0.12)",
-                  background: "rgba(255,255,255,0.06)",
-                }}
-              >
-                {t}
-              </span>
-            ))}
-          </div>
-        )}
-
         {/* Linki platform */}
         <div className="mt-4 flex items-center gap-2">
           {release.links?.spotify && (

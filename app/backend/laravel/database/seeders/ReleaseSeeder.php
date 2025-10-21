@@ -12,11 +12,11 @@ class ReleaseSeeder extends Seeder
         $data = [
             [
                 'id' => 'xv-2025-01',
-                'title' => 'Future Classics Vol. 2',
+                'title' => 'evo99',
                 'year' => 2025,
-                'date' => '2025-09-05',
-                'type' => 'EP',
-                'cover' => '/images/future-classics-vol2.jpg',
+                'date' => '2025-05-09',
+                'type' => 'Single',
+                'cover' => '/storage/covers/evo99.png',
                 'tags' => ['lofi house','deep','tape'],
                 'links' => [
                     'spotify' => 'https://open.spotify.com/',
@@ -26,11 +26,11 @@ class ReleaseSeeder extends Seeder
             ],
             [
                 'id' => 'xv-2025-02',
-                'title' => 'Midnight Chrome',
+                'title' => 'you and me',
                 'year' => 2025,
-                'date' => '2025-06-21',
+                'date' => '2025-07-11',
                 'type' => 'Single',
-                'cover' => '/images/midnight-chrome.jpg',
+               'cover' => '/storage/covers/youandme.jpg',
                 'tags' => ['club','analog'],
                 'links' => [
                     'spotify' => 'https://open.spotify.com/',
@@ -39,11 +39,11 @@ class ReleaseSeeder extends Seeder
             ],
             [
                 'id' => 'xv-2024-01',
-                'title' => 'Neon Dust',
+                'title' => '2332',
                 'year' => 2024,
-                'date' => '2024-11-10',
+                'date' => '2024-02-23',
                 'type' => 'EP',
-                'cover' => '/images/neon-dust.jpg',
+                'cover' => '/storage/covers/2332.png',
                 'tags' => ['lofi','deep'],
                 'links' => [
                     'spotify' => 'https://open.spotify.com/',
@@ -51,18 +51,7 @@ class ReleaseSeeder extends Seeder
                     'bandcamp' => 'https://bandcamp.com/',
                 ],
             ],
-            [
-                'id' => 'xv-2024-02',
-                'title' => 'Dial-Up Dreasdms',
-                'year' => 2024,
-                'date' => '2024-05-03',
-                'type' => 'Single',
-                'cover' => '/images/dialup-dreams.jpg',
-                'tags' => ['y2k','retro-future'],
-                'links' => [
-                    'spotify' => 'https://open.spotify.com/',
-                ],
-            ],
+
         ];
 
         foreach ($data as $row) {
