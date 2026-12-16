@@ -45,8 +45,8 @@ export default function MyMusicPage() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json: Release[] = await res.json();
         if (!cancelled) setData(json);
-      } catch (e: any) {
-        if (!cancelled) setErr(e?.message ?? "Błąd pobierania");
+      } catch (e: unknown) {
+        if (!cancelled) setErr(e instanceof Error ? e.message : "Błąd pobierania");
       } finally {
         if (!cancelled) setLoading(false);
       }
