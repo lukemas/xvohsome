@@ -13,7 +13,9 @@ export function middleware(request: NextRequest) {
     pathname === "/api/agent/auth/status" ||
     pathname === "/api/agent/auth/login" ||
     pathname === "/api/agent/auth/setup" ||
-    pathname === "/api/agent/auth/logout";
+    pathname === "/api/agent/auth/logout" ||
+    // Authenticated by N8N_CALLBACK_SECRET / HMAC inside the route, not by session cookie.
+    pathname === "/api/agent/automation/callbacks";
 
   if (openPage || openApi) return NextResponse.next();
 

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { databaseMode } from "@/lib/agent/db";
 import { isSession, jsonError, requireApiSession } from "@/lib/agent/http";
+import { getN8nHealthSnapshot, n8nConfigured } from "@/lib/agent/n8n/client";
+import { countPendingApprovals, ensureWorkflowRegistry, listExecutions } from "@/lib/agent/n8n/store";
 import { getProfile, listActivity, listReleases } from "@/lib/agent/queries";
 import { activeStorageBackend, supabaseConfigured } from "@/lib/agent/storage";
 
@@ -10,29 +12,37 @@ export async function GET() {
   const session = await requireApiSession();
   if (!isSession(session)) return session;
   try {
-    const [profile, releases, activity] = await Promise.all([
+    await ensureWorkflowRegistry();
+    const [profile, releases, activity, executions, pendingApprovals] = await Promise.all([
       getProfile(session.workspaceId),
       listReleases(session.workspaceId),
       listActivity(session.workspaceId, 12),
+      listExecutions(session.workspaceId, 6),
+      countPendingApprovals(session.workspaceId),
     ]);
     const today = new Date().toISOString().slice(0, 10);
     const upcoming = releases.filter((release) => release.releaseDate && release.releaseDate >= today);
+    const n8n = getN8nHealthSnapshot(n8nConfigured() ? null : null);
     return NextResponse.json({
       profile,
       upcomingReleases: upcoming,
       recentReleases: releases.slice(0, 6),
       releaseCount: releases.length,
       activity,
+      recentExecutions: executions,
+      pendingApprovals,
       integrations: {
         database: databaseMode(),
         storage: activeStorageBackend(),
         supabaseStorage: supabaseConfigured() ? "configured" : "unavailable",
-        openai: "unavailable",
+        n8n: n8n.status,
+        openai: "n8n_only_unavailable",
         spotify: "unavailable",
         meta: "unavailable",
         tiktok: "unavailable",
         youtube: "unavailable",
       },
+      n8n,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not load dashboard.";
