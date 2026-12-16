@@ -17,8 +17,11 @@ export type WorkflowDefinition = {
   triggerMode: TriggerMode;
   n8nWebhookPath: string;
   requiresApproval: boolean;
-  /** Smoke workflow is the only one Increment A may enable when n8n is configured. */
-  allowManualTriggerInIncrementA: boolean;
+  /**
+   * When true, authenticated users may trigger this workflow from the app.
+   * Still returns unavailable/failed honestly if n8n is missing or the graph is not live.
+   */
+  manualTriggerEnabled: boolean;
 };
 
 /** Canonical catalog. Domain workflows stay pending until their phase ships. */
@@ -32,37 +35,37 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/automation-smoke",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: true,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "release_campaign_trigger",
     displayName: "Release campaign trigger",
     category: "marketing",
-    description: "Starts a marketing campaign pipeline for a release.",
+    description: "Starts a marketing campaign pipeline for a release. Creates a campaign shell and asks n8n to continue.",
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/release-campaign-trigger",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "ai_marketing_strategy",
     displayName: "AI marketing strategy",
     category: "marketing",
-    description: "Generates a release marketing strategy via OpenAI inside n8n.",
+    description: "Generates a release marketing strategy via OpenAI inside n8n. Drafts land in Campaigns for approval.",
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/ai-marketing-strategy",
     requiresApproval: true,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "generate_social_content",
     displayName: "Generate social content",
     category: "marketing",
-    description: "Creates platform-adapted captions and concepts from an approved strategy.",
+    description: "Creates platform-adapted captions and concepts from an approved strategy. Drafts land in Content Studio for approval.",
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/generate-social-content",
     requiresApproval: true,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "schedule_social_publication",
@@ -72,7 +75,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/schedule-social-publication",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "daily_marketing_report",
@@ -82,7 +85,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/daily-marketing-report",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "publish_instagram",
@@ -92,7 +95,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/publish-instagram",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "publish_tiktok",
@@ -102,7 +105,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/publish-tiktok",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "publish_youtube",
@@ -112,7 +115,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/publish-youtube",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "collect_social_analytics",
@@ -122,7 +125,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/collect-social-analytics",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "spotify_playlist_discovery",
@@ -132,7 +135,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/spotify-playlist-discovery",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "playlist_description_extraction",
@@ -142,7 +145,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/playlist-description-extraction",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "curator_contact_research",
@@ -152,7 +155,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/curator-contact-research",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "playlist_match_scoring",
@@ -162,7 +165,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/playlist-match-scoring",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "curator_outreach_preparation",
@@ -172,7 +175,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/curator-outreach-preparation",
     requiresApproval: true,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "export_playlist_database_xlsx",
@@ -182,7 +185,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/export-playlist-database-xlsx",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "scheduled_campaign_execution",
@@ -192,7 +195,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/scheduled-campaign-execution",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "approval_notifications",
@@ -202,7 +205,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/approval-notifications",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "status_synchronization",
@@ -212,7 +215,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/status-synchronization",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
   {
     workflowKey: "scheduled_follow_ups",
@@ -222,7 +225,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/scheduled-follow-ups",
     requiresApproval: false,
-    allowManualTriggerInIncrementA: false,
+    manualTriggerEnabled: false,
   },
 ];
 

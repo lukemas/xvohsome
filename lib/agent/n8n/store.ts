@@ -76,7 +76,7 @@ export async function listWorkflows(): Promise<AutomationWorkflowRow[]> {
     const workflowKey = String(row.workflow_key);
     const def = getWorkflowDefinition(workflowKey);
     const implementationStatus = String(row.implementation_status);
-    const allowManualTrigger = Boolean(def?.allowManualTriggerInIncrementA);
+    const allowManualTrigger = Boolean(def?.manualTriggerEnabled);
     const enabled = Boolean(row.enabled);
     return {
       id: String(row.id),

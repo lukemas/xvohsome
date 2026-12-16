@@ -12,16 +12,22 @@ Owner authentication, editable artist profile, dashboard with real workspace dat
 
 ### n8n automation foundation (Increment A)
 
-n8n is the planned central automation engine. Increment A adds:
+n8n is the central automation engine. Increment A adds:
 
 - Automation tables in Postgres/Supabase
 - Secure Next.js ↔ n8n webhook trigger and callback APIs
 - Workflow registry and execution history UI at `/agent/automation`
 - Honest unavailable states until n8n is configured
 
-Domain workflows (strategy, social publish, playlist research) are **registered as pending**. They are not implemented and do not fake success.
+### Phase 2 campaigns + content (Increment B)
 
-OpenAI credentials belong in **n8n only**. The Next.js app does not call OpenAI.
+- Campaigns, campaign tasks, content items, AI tasks, Artist Brain tables
+- Triggerable workflows: `release_campaign_trigger`, `ai_marketing_strategy`, `generate_social_content` (plus smoke)
+- Approvals UI with hybrid review; approving a campaign can start content generation
+- Content Studio drafts; **no social publishing** yet
+- OpenAI credentials belong in **n8n only**. The Next.js app does not call OpenAI
+
+Social publish and playlist research workflows stay pending until later increments and never fake success.
 
 ### Local development
 

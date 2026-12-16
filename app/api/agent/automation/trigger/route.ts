@@ -11,6 +11,8 @@ import {
   recordWorkflowError,
   updateExecution,
 } from "@/lib/agent/n8n/store";
+import { updateAiTask, updateCampaign } from "@/lib/agent/phase2";
+import { buildPhase2TriggerContext } from "@/lib/agent/phase2-trigger";
 import { zodError } from "@/lib/agent/validation";
 
 export const runtime = "nodejs";
@@ -33,9 +35,9 @@ export async function POST(request: Request) {
 
     const def = getWorkflowDefinition(parsed.data.workflowKey);
     if (!def) return jsonError("Unknown workflow.", 404);
-    if (!def.allowManualTriggerInIncrementA) {
+    if (!def.manualTriggerEnabled) {
       return jsonError(
-        "This workflow is registered but not implemented yet. Domain automation lands with later increments; no fake success is returned.",
+        "This workflow is registered but not triggerable yet. Domain automation lands with later increments; no fake success is returned.",
         409,
       );
     }
@@ -43,9 +45,17 @@ export async function POST(request: Request) {
     const workflow = await getWorkflowByKey(parsed.data.workflowKey);
     if (!workflow) return jsonError("Workflow registry entry missing.", 500);
 
+    const context = await buildPhase2TriggerContext({
+      workspaceId: session.workspaceId,
+      workflowKey: parsed.data.workflowKey,
+      entityType: parsed.data.entityType,
+      entityId: parsed.data.entityId,
+      payload: parsed.data.input ?? {},
+    });
+
     const idempotencyKey =
       parsed.data.idempotencyKey ||
-      `ui:${parsed.data.workflowKey}:${session.user.id}:${new Date().toISOString().slice(0, 13)}`;
+      `ui:${parsed.data.workflowKey}:${context.entityId || session.user.id}:${new Date().toISOString().slice(0, 13)}`;
 
     const existing = await findExecutionByIdempotency(session.workspaceId, idempotencyKey);
     if (existing) {
@@ -56,6 +66,7 @@ export async function POST(request: Request) {
           status: String(existing.status),
           workflowKey: String(existing.workflow_key),
         },
+        campaignId: context.campaignId ?? null,
         n8n: getN8nHealthSnapshot(null),
       });
     }
@@ -69,12 +80,25 @@ export async function POST(request: Request) {
         idempotencyKey,
         triggeredByUserId: session.user.id,
         triggerSource: "ui",
-        entityType: parsed.data.entityType,
-        entityId: parsed.data.entityId,
-        payload: parsed.data.input ?? {},
+        entityType: context.entityType,
+        entityId: context.entityId,
+        payload: context.input,
         errorMessage: "n8n is not configured.",
       });
       await updateExecution(executionId, { finished: true, status: "unavailable" });
+      if (context.aiTaskId) {
+        await updateAiTask(context.aiTaskId, {
+          status: "failed",
+          executionId,
+          errorMessage: "n8n is not configured.",
+        });
+      }
+      if (context.campaignId) {
+        await updateCampaign(session.workspaceId, context.campaignId, {
+          sourceExecutionId: executionId,
+          notes: "Campaign shell created; n8n was not configured so strategy was not generated.",
+        });
+      }
       await recordActivity({
         workspaceId: session.workspaceId,
         actorUserId: session.user.id,
@@ -86,6 +110,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           execution: { id: executionId, status: "unavailable", workflowKey: parsed.data.workflowKey },
+          campaignId: context.campaignId ?? null,
           n8n: getN8nHealthSnapshot(null),
           error: "n8n is not configured yet. App data remains available.",
         },
@@ -104,10 +129,19 @@ export async function POST(request: Request) {
       idempotencyKey,
       triggeredByUserId: session.user.id,
       triggerSource: "ui",
-      entityType: parsed.data.entityType,
-      entityId: parsed.data.entityId,
-      payload: parsed.data.input ?? {},
+      entityType: context.entityType,
+      entityId: context.entityId,
+      payload: context.input,
     });
+
+    if (context.aiTaskId) {
+      await updateAiTask(context.aiTaskId, { status: "running", executionId });
+    }
+    if (context.campaignId) {
+      await updateCampaign(session.workspaceId, context.campaignId, {
+        sourceExecutionId: executionId,
+      });
+    }
 
     const result = await triggerN8nWebhook({
       webhookPath: String(workflow.n8n_webhook_path || def.n8nWebhookPath),
@@ -116,9 +150,9 @@ export async function POST(request: Request) {
         workspaceId: session.workspaceId,
         workflowKey: parsed.data.workflowKey,
         callbackUrl,
-        input: parsed.data.input ?? {},
-        entityType: parsed.data.entityType ?? null,
-        entityId: parsed.data.entityId ?? null,
+        input: context.input,
+        entityType: context.entityType,
+        entityId: context.entityId,
         triggeredByUserId: session.user.id,
       },
     });
@@ -130,6 +164,13 @@ export async function POST(request: Request) {
         output: { response: result.body ?? null },
         finished: true,
       });
+      if (context.aiTaskId) {
+        await updateAiTask(context.aiTaskId, {
+          status: "failed",
+          executionId,
+          errorMessage: result.error,
+        });
+      }
       await recordWorkflowError({
         workspaceId: session.workspaceId,
         executionId,
@@ -154,6 +195,7 @@ export async function POST(request: Request) {
             status: result.unavailable ? "unavailable" : "failed",
             workflowKey: parsed.data.workflowKey,
           },
+          campaignId: context.campaignId ?? null,
           n8n: getN8nHealthSnapshot(result.unavailable ? false : null),
           error: result.error,
         },
@@ -182,6 +224,7 @@ export async function POST(request: Request) {
         workflowKey: parsed.data.workflowKey,
         n8nExecutionId: result.n8nExecutionId,
       },
+      campaignId: context.campaignId ?? null,
       n8n: getN8nHealthSnapshot(true),
     });
   } catch (error) {

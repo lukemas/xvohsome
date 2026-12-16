@@ -63,6 +63,98 @@ export const trackSchema = z.object({
   notes: z.string().max(4000).optional(),
 });
 
+export const campaignStatusesPhase2 = [
+  "draft",
+  "planning",
+  "active",
+  "paused",
+  "complete",
+  "archived",
+] as const;
+
+export const campaignSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  objective: z.string().max(4000).optional(),
+  releaseId: z.string().uuid().nullable().optional(),
+  status: z.enum(campaignStatusesPhase2).optional(),
+  notes: z.string().max(8000).optional(),
+});
+
+export const campaignUpdateSchema = campaignSchema.partial().extend({
+  strategySummary: z.string().max(16000).optional(),
+  audience: z.string().max(8000).optional(),
+  postingFrequency: z.string().max(500).optional(),
+  channels: z.array(z.unknown()).max(40).optional(),
+  timeline: z.array(z.unknown()).max(80).optional(),
+  contentIdeas: z.array(z.unknown()).max(80).optional(),
+  experiments: z.array(z.unknown()).max(40).optional(),
+});
+
+export const contentPlatforms = ["instagram", "tiktok", "youtube", "facebook", "other"] as const;
+export const contentTypes = ["post", "reel", "story", "short", "video", "carousel", "other"] as const;
+export const contentStatuses = [
+  "draft",
+  "pending_approval",
+  "approved",
+  "rejected",
+  "scheduled",
+  "published",
+  "archived",
+] as const;
+
+export const contentItemSchema = z.object({
+  campaignId: z.string().uuid().nullable().optional(),
+  releaseId: z.string().uuid().nullable().optional(),
+  platform: z.enum(contentPlatforms),
+  contentType: z.enum(contentTypes),
+  title: z.string().max(200).optional(),
+  caption: z.string().max(8000).optional(),
+  description: z.string().max(8000).optional(),
+  hashtags: z.array(z.string().trim().min(1).max(80)).max(40).optional(),
+  videoConcept: z.string().max(8000).optional(),
+  visualDirection: z.string().max(8000).optional(),
+  cta: z.string().max(1000).optional(),
+  suggestedAudioNote: z.string().max(2000).optional(),
+  recommendedPublishAt: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || !Number.isNaN(Date.parse(value)), "Use an ISO date-time.")
+    .nullable()
+    .optional(),
+  status: z.enum(contentStatuses).optional(),
+});
+
+export const contentUpdateSchema = contentItemSchema.partial();
+
+export const approvalDecisionSchema = z.object({
+  decision: z.enum(["approved", "rejected"]),
+  notes: z.string().max(4000).optional(),
+  triggerNext: z.boolean().optional(),
+});
+
+export const brainCategories = [
+  "biography",
+  "identity",
+  "genre",
+  "release",
+  "track",
+  "visual",
+  "brand",
+  "communication",
+  "campaign",
+  "content_example",
+  "other",
+] as const;
+
+export const brainEntrySchema = z.object({
+  category: z.enum(brainCategories),
+  title: z.string().trim().min(1).max(200),
+  body: z.string().max(16000).optional(),
+  tags: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
+});
+
+export const brainUpdateSchema = brainEntrySchema.partial();
+
 export function splitList(value: string): string[] {
   return value
     .split(",")

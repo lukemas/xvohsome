@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { recordActivity } from "@/lib/agent/activity";
+import { applyN8nDomainOutput } from "@/lib/agent/apply-n8n-output";
 import { verifyInboundCallback } from "@/lib/agent/n8n/auth";
 import { getExecutionById, recordWorkflowError, updateExecution } from "@/lib/agent/n8n/store";
 import { zodError } from "@/lib/agent/validation";
@@ -40,13 +41,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Execution not found." }, { status: 404 });
     }
 
-    const terminal = ["completed", "failed", "cancelled"].includes(parsed.data.status);
+    const finished = ["completed", "failed", "cancelled"].includes(parsed.data.status);
     await updateExecution(parsed.data.executionId, {
       status: parsed.data.status,
       n8nExecutionId: parsed.data.n8nExecutionId ?? null,
       output: parsed.data.output,
       errorMessage: parsed.data.errorMessage,
-      finished: terminal,
+      finished,
     });
 
     if (parsed.data.status === "failed") {
@@ -61,6 +62,24 @@ export async function POST(request: Request) {
       });
     }
 
+    let applied: Awaited<ReturnType<typeof applyN8nDomainOutput>> | null = null;
+    if (
+      parsed.data.output &&
+      (parsed.data.status === "completed" ||
+        parsed.data.status === "pending_approval" ||
+        parsed.data.status === "failed")
+    ) {
+      applied = await applyN8nDomainOutput({
+        workspaceId: String(existing.workspace_id),
+        executionId: parsed.data.executionId,
+        workflowKey: String(existing.workflow_key),
+        status: parsed.data.status,
+        output: parsed.data.output,
+        entityType: existing.entity_type ? String(existing.entity_type) : null,
+        entityId: existing.entity_id ? String(existing.entity_id) : null,
+      });
+    }
+
     await recordActivity({
       workspaceId: String(existing.workspace_id),
       actorUserId: null,
@@ -70,7 +89,16 @@ export async function POST(request: Request) {
       entityId: parsed.data.executionId,
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({
+      ok: true,
+      applied: applied
+        ? {
+            campaignId: applied.campaignId ?? null,
+            contentCount: applied.contentIds.length,
+            approvalCount: applied.approvalIds.length,
+          }
+        : null,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Callback handling failed.";
     return NextResponse.json({ error: message }, { status: 500 });

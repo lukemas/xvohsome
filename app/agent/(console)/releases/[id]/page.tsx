@@ -22,6 +22,7 @@ export default function ReleaseDetailPage() {
   const router = useRouter();
   const [release, setRelease] = useState<ReleaseDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [trackTitle, setTrackTitle] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -111,6 +112,38 @@ export default function ReleaseDetailPage() {
     router.push("/agent/releases");
   }
 
+  async function startCampaignPipeline(workflowKey: "release_campaign_trigger" | "ai_marketing_strategy") {
+    setBusy(workflowKey);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/agent/automation/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workflowKey,
+          entityType: "release",
+          entityId: params.id,
+          input: { releaseId: params.id },
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setNotice(body.error || "Workflow did not start.");
+      } else if (body.campaignId) {
+        setNotice(`Campaign ${body.campaignId.slice(0, 8)}… · workflow ${body.execution?.status}.`);
+        router.push(`/agent/campaigns/${body.campaignId}`);
+        return;
+      } else {
+        setNotice(`Workflow ${workflowKey}: ${body.execution?.status}.`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start workflow.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   if (loading) return <LoadingState label="Loading release" />;
   if (error && !release) return <ErrorState message={error} onRetry={load} />;
   if (!release) return <ErrorState message="Release not found." />;
@@ -123,6 +156,21 @@ export default function ReleaseDetailPage() {
         description={release.description || "No description yet."}
         actions={
           <>
+            <Button
+              type="button"
+              disabled={busy === "release_campaign_trigger"}
+              onClick={() => void startCampaignPipeline("release_campaign_trigger")}
+            >
+              {busy === "release_campaign_trigger" ? "Starting…" : "Start campaign"}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy === "ai_marketing_strategy"}
+              onClick={() => void startCampaignPipeline("ai_marketing_strategy")}
+            >
+              {busy === "ai_marketing_strategy" ? "Starting…" : "Generate strategy"}
+            </Button>
             <Link href={`/agent/releases/${release.id}/edit`}>
               <Button type="button" variant="ghost">
                 Edit
@@ -134,6 +182,7 @@ export default function ReleaseDetailPage() {
           </>
         }
       />
+      {notice ? <p className="mb-4 text-sm text-[#cfc6d4]">{notice}</p> : null}
       {error ? <p className="mb-4 text-sm text-[#e2c4c8]">{error}</p> : null}
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
@@ -250,8 +299,12 @@ export default function ReleaseDetailPage() {
 
           <UnavailableState
             title="Marketing materials"
-            detail="Strategy documents and generated assets will appear here in Phase 2. Campaign history is empty until campaigns exist."
+            detail="Start a campaign or generate a strategy above. Drafts land in Campaigns / Content Studio / Approvals. Social publishing is not live yet."
           />
+          <p className="text-sm text-[#9a958f]">
+            Open <Link className="text-[#a894b0] hover:text-[#ece8e4]" href="/agent/campaigns">Campaigns</Link> for
+            linked strategy drafts after a workflow callback writes them.
+          </p>
         </div>
       </div>
     </div>
