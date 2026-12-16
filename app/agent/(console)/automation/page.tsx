@@ -56,8 +56,8 @@ export default function AutomationPage() {
     void load();
   }, [load]);
 
-  async function triggerSmoke() {
-    setBusyKey("automation_smoke");
+  async function triggerWorkflow(workflowKey: string) {
+    setBusyKey(workflowKey);
     setNotice(null);
     setError(null);
     try {
@@ -65,7 +65,7 @@ export default function AutomationPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workflowKey: "automation_smoke",
+          workflowKey,
           input: { source: "automation_page" },
         }),
       });
@@ -75,7 +75,7 @@ export default function AutomationPage() {
       } else if (body.reused) {
         setNotice("Reused an existing execution for this idempotency window.");
       } else {
-        setNotice(`Smoke workflow status: ${body.execution?.status}.`);
+        setNotice(`${workflowKey}: ${body.execution?.status}.`);
       }
       if (body.n8n) setN8n(body.n8n);
       await load();
@@ -86,6 +86,10 @@ export default function AutomationPage() {
     }
   }
 
+  async function triggerSmoke() {
+    await triggerWorkflow("automation_smoke");
+  }
+
   if (loading) return <LoadingState label="Loading automation" />;
   if (error && !n8n) return <ErrorState message={error} onRetry={load} />;
 
@@ -94,7 +98,7 @@ export default function AutomationPage() {
       <PageHeader
         eyebrow="n8n foundation"
         title="Automation"
-        description="Workflow registry and execution history. Domain pipelines stay pending until built and configured. OpenAI runs inside n8n only."
+        description="Workflow registry and execution history. Phase 2 marketing workflows can be triggered when n8n is configured. OpenAI runs inside n8n only."
         actions={
           <Button type="button" variant="ghost" onClick={() => void load()}>
             Refresh
@@ -140,8 +144,8 @@ export default function AutomationPage() {
             </Button>
           </div>
           <p className="mb-4 text-xs text-[#8f8a86]">
-            Only the smoke workflow can be triggered in this increment. Marketing, social, and playlist
-            workflows are registered as pending.
+            Triggerable now: smoke, release campaign trigger, AI marketing strategy, generate social content.
+            Social publish and playlist workflows stay pending until later increments.
           </p>
           <ul className="space-y-2">
             {workflows.map((workflow) => (
@@ -154,10 +158,20 @@ export default function AutomationPage() {
                     <p className="text-sm text-[#ece8e4]">{workflow.displayName}</p>
                     <p className="mt-1 text-xs text-[#8f8a86]">{workflow.description}</p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <StatusPill>{workflow.category}</StatusPill>
                     <StatusPill>{workflow.implementationStatus}</StatusPill>
                     {workflow.triggerableNow ? <StatusPill>triggerable</StatusPill> : null}
+                    {workflow.allowManualTrigger && workflow.workflowKey !== "automation_smoke" ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={busyKey === workflow.workflowKey}
+                        onClick={() => void triggerWorkflow(workflow.workflowKey)}
+                      >
+                        {busyKey === workflow.workflowKey ? "…" : "Trigger"}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               </li>

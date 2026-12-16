@@ -13,6 +13,7 @@ import {
   UnavailableState,
 } from "@/components/agent/ui";
 import type { AutomationExecutionRow, N8nHealth } from "@/lib/agent/n8n/types";
+import type { CampaignSummary, ContentItem } from "@/lib/agent/phase2-types";
 import type { ActivityItem, ArtistProfile, ReleaseSummary } from "@/lib/agent/types";
 
 type DashboardData = {
@@ -23,6 +24,8 @@ type DashboardData = {
   activity: ActivityItem[];
   recentExecutions: AutomationExecutionRow[];
   pendingApprovals: number;
+  activeCampaigns: CampaignSummary[];
+  pendingContent: ContentItem[];
   integrations: Record<string, string>;
   n8n: N8nHealth;
 };
@@ -65,9 +68,14 @@ export default function DashboardPage() {
             <Link href="/agent/releases/new">
               <Button type="button">New release</Button>
             </Link>
-            <Link href="/agent/automation">
+            <Link href="/agent/campaigns">
               <Button type="button" variant="ghost">
-                Automation
+                Campaigns
+              </Button>
+            </Link>
+            <Link href="/agent/approvals">
+              <Button type="button" variant="ghost">
+                Approvals
               </Button>
             </Link>
           </>
@@ -163,36 +171,96 @@ export default function DashboardPage() {
           )}
         </Panel>
         <Panel>
-          <h2 className="mb-3 text-sm font-medium text-[#ece8e4]">Approvals</h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Approvals</h2>
+            <Link href="/agent/approvals" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Open
+            </Link>
+          </div>
           {data.pendingApprovals === 0 ? (
             <EmptyState
               title="No pending approvals"
-              detail="Hybrid review requests will appear here when AI or outreach workflows create them."
+              detail="Hybrid review requests appear when AI strategy or content workflows ask for review."
             />
           ) : (
-            <p className="text-sm text-[#d8d2cc]">{data.pendingApprovals} pending approval request(s).</p>
+            <p className="text-sm text-[#d8d2cc]">
+              {data.pendingApprovals} pending approval request(s). Review them before anything moves further.
+            </p>
+          )}
+        </Panel>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Active campaigns</h2>
+            <Link href="/agent/campaigns" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Open
+            </Link>
+          </div>
+          {data.activeCampaigns.length === 0 ? (
+            <EmptyState
+              title="No active campaigns"
+              detail="Create a campaign or start one from a release. Strategy generation needs n8n + OpenAI in n8n."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {data.activeCampaigns.map((campaign) => (
+                <li key={campaign.id}>
+                  <Link
+                    href={`/agent/campaigns/${campaign.id}`}
+                    className="flex items-center justify-between rounded-xl border border-white/8 px-3 py-2 hover:bg-white/4"
+                  >
+                    <span>
+                      <span className="block text-sm text-[#ece8e4]">{campaign.title}</span>
+                      <span className="text-xs text-[#8f8a86]">{campaign.releaseTitle || "No release"}</span>
+                    </span>
+                    <StatusPill>{campaign.status}</StatusPill>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Content awaiting approval</h2>
+            <Link href="/agent/content" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Studio
+            </Link>
+          </div>
+          {data.pendingContent.length === 0 ? (
+            <EmptyState
+              title="No content pending"
+              detail="Drafts appear here when Content Studio or generate_social_content marks them pending_approval."
+            />
+          ) : (
+            <ul className="space-y-2">
+              {data.pendingContent.map((item) => (
+                <li key={item.id} className="rounded-xl border border-white/8 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm text-[#ece8e4]">
+                      {item.platform} · {item.contentType}
+                    </p>
+                    <StatusPill>{item.status}</StatusPill>
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-xs text-[#8f8a86]">{item.caption || item.title || "Untitled"}</p>
+                </li>
+              ))}
+            </ul>
           )}
         </Panel>
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <UnavailableState title="Active campaigns" detail="Campaign generation arrives in Phase 2 via n8n." />
         <UnavailableState title="Scheduled posts" detail="Social scheduling arrives later. No posts are invented here." />
-        <UnavailableState
-          title="Content awaiting approval"
-          detail={
-            data.pendingApprovals > 0
-              ? `${data.pendingApprovals} approval row(s) exist in the database.`
-              : "Content Studio arrives in Phase 2."
-          }
-        />
         <UnavailableState title="Recent publications" detail="Publishing history requires platform OAuth and n8n publish workflows." />
         <UnavailableState title="Playlist discovery" detail="Spotify playlist research arrives in Phase 3." />
         <UnavailableState title="Outreach statistics" detail="Curator outreach arrives in Phase 3." />
         <UnavailableState title="Marketing performance" detail="Analytics arrives in Phase 5. No metrics are fabricated." />
         <UnavailableState
           title="AI recommendations"
-          detail="OpenAI credentials belong in n8n. Strategy workflows are registered but not implemented yet."
+          detail="OpenAI credentials belong in n8n. Use Campaigns → Generate strategy when n8n is configured."
         />
       </div>
     </div>
