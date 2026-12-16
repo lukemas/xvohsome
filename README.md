@@ -33,6 +33,7 @@ n8n is the central automation engine. Increment A adds:
 - Triggerable workflows: Spotify discovery, description extraction, contact research, match scoring, outreach prep, XLSX export
 - UI: Playlist Discovery, Curator CRM, Outreach; real XLSX export from workspace data
 - Verified contacts require a source; no invented emails; no auto-send
+- In-app Spotify discovery via Client Credentials when `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` are set (otherwise n8n)
 
 ### Phase 4 social publishing + analytics (Increment D)
 

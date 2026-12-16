@@ -49,7 +49,8 @@ export async function GET() {
     const upcoming = releases.filter((release) => release.releaseDate && release.releaseDate >= today);
     const n8n = getN8nHealthSnapshot(n8nConfigured() ? null : null);
     const spotifyConfigured = Boolean(
-      process.env.SPOTIFY_CLIENT_ID?.trim() || process.env.N8N_WEBHOOK_BASE_URL?.trim(),
+      (process.env.SPOTIFY_CLIENT_ID?.trim() && process.env.SPOTIFY_CLIENT_SECRET?.trim()) ||
+        process.env.N8N_WEBHOOK_BASE_URL?.trim(),
     );
     return NextResponse.json({
       profile,
@@ -73,7 +74,14 @@ export async function GET() {
         supabaseStorage: supabaseConfigured() ? "configured" : "unavailable",
         n8n: n8n.status,
         openai: n8nConfigured() ? "n8n_only" : "n8n_only_unavailable",
-        spotify: n8nConfigured() ? "n8n_preferred" : spotifyConfigured ? "partial" : "unavailable",
+        spotify:
+          process.env.SPOTIFY_CLIENT_ID?.trim() && process.env.SPOTIFY_CLIENT_SECRET?.trim()
+            ? "configured"
+            : n8nConfigured()
+              ? "n8n_preferred"
+              : spotifyConfigured
+                ? "partial"
+                : "unavailable",
         meta: socialStats.connectedAccounts > 0 ? "accounts_present" : "unavailable",
         tiktok: socialStats.connectedAccounts > 0 ? "accounts_present" : "unavailable",
         youtube: socialStats.connectedAccounts > 0 ? "accounts_present" : "unavailable",
