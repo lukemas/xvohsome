@@ -43,6 +43,17 @@ n8n is the central automation engine. Increment A adds:
 
 Platform OAuth secrets belong in n8n. Tokens in Postgres are encrypted at rest and never sent to the browser.
 
+### Phase 5 ops + n8n workflow pack (Increment E)
+
+- Importable n8n stubs in `n8n/workflows/` (+ `n8n/CONTRACT.md`)
+- Mirrored scheduled tasks UI on Automation
+- Daily marketing reports from real workspace counts (`/agent/reports`)
+- Ops workflows triggerable: status sync, follow-ups, approval notifications, campaign schedules
+
+```bash
+npm run n8n:generate   # regenerate workflow JSON stubs
+```
+
 ### Local development
 
 ```bash

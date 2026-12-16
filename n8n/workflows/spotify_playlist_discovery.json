@@ -1,0 +1,124 @@
+{
+  "name": "xvohsome · Spotify playlist discovery",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "xvohsome/spotify-playlist-discovery",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "spotify_playlist_discovery"
+    },
+    {
+      "parameters": {
+        "jsCode": "const secret = $env.N8N_WEBHOOK_SECRET || '';\nconst provided = $json.headers?.['x-agent-webhook-secret']\n  || $json.headers?.['X-Agent-Webhook-Secret']\n  || '';\nif (!secret) {\n  throw new Error('N8N_WEBHOOK_SECRET is not set in n8n env.');\n}\nif (provided !== secret) {\n  throw new Error('Invalid x-agent-webhook-secret.');\n}\nconst body = $json.body || $json;\nreturn [{\n  json: {\n    executionId: body.executionId,\n    workspaceId: body.workspaceId,\n    workflowKey: body.workflowKey || 'spotify_playlist_discovery',\n    callbackUrl: body.callbackUrl,\n    input: body.input || {},\n  }\n}];"
+      },
+      "id": "2",
+      "name": "Validate Secret",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, accepted: true, executionId: $json.executionId, workflowKey: $json.workflowKey } }}",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Agent-Webhook-Secret",
+              "value": "={{ $env.N8N_CALLBACK_SECRET }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ executionId: $json.executionId, status: 'completed', n8nExecutionId: String($execution.id), output: {\"playlists\":[],\"note\":\"Stub returns no playlists. Add Spotify credentials in n8n.\"} }) }}",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Callback App",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Secret": {
+      "main": [
+        [
+          {
+            "node": "Respond",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Callback App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "xvohsomeWorkflowKey": "spotify_playlist_discovery",
+    "xvohsomeNote": ""
+  },
+  "tags": [
+    {
+      "name": "xvohsome"
+    }
+  ]
+}

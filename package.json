@@ -6,6 +6,7 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack && node scripts/migrate.mjs",
     "db:migrate": "node scripts/migrate.mjs",
+    "n8n:generate": "node scripts/generate-n8n-workflows.mjs",
     "start": "next start",
     "lint": "eslint"
   },

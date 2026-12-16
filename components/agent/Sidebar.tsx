@@ -16,6 +16,7 @@ const NAV = [
   { href: "/agent/curators", label: "Curator CRM" },
   { href: "/agent/outreach", label: "Outreach" },
   { href: "/agent/analytics", label: "Analytics" },
+  { href: "/agent/reports", label: "Reports" },
   { href: "/agent/brain", label: "Artist Brain" },
   { href: "/agent/profile", label: "Artist Profile" },
   { href: "/agent/settings", label: "Settings" },

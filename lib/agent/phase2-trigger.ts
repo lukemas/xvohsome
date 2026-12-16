@@ -107,6 +107,10 @@ export async function buildPhase2TriggerContext(input: {
     "publish_youtube",
     "collect_social_analytics",
     "daily_marketing_report",
+    "scheduled_campaign_execution",
+    "approval_notifications",
+    "status_synchronization",
+    "scheduled_follow_ups",
   ]);
   if (aiWorkflows.has(input.workflowKey)) {
     aiTaskId = await createAiTask({
