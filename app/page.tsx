@@ -170,7 +170,7 @@ function StatsStrip() {
   );
 }
 
-function CtaPrimary({ href, children }: { href: string; children: any }) {
+function CtaPrimary({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
@@ -187,7 +187,7 @@ function CtaPrimary({ href, children }: { href: string; children: any }) {
   );
 }
 
-function CtaGhost({ href, children }: { href: string; children: any }) {
+function CtaGhost({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
