@@ -155,6 +155,80 @@ export const brainEntrySchema = z.object({
 
 export const brainUpdateSchema = brainEntrySchema.partial();
 
+export const playlistSchema = z.object({
+  name: z.string().trim().min(1).max(300),
+  spotifyId: z.string().trim().max(120).nullable().optional(),
+  spotifyUrl: optionalUrl.optional(),
+  description: z.string().max(16000).optional(),
+  ownerUsername: z.string().max(200).optional(),
+  ownerProfileUrl: optionalUrl.optional(),
+  followers: z.number().int().min(0).nullable().optional(),
+  trackCount: z.number().int().min(0).nullable().optional(),
+  genres: z.array(z.string().trim().min(1).max(80)).max(30).optional(),
+  discoverySource: z.string().max(200).optional(),
+  notes: z.string().max(8000).optional(),
+});
+
+export const contactTypes = ["email", "instagram", "website", "form", "other"] as const;
+export const verificationStatuses = ["unverified", "verified", "rejected", "unavailable"] as const;
+
+export const curatorContactSchema = z.object({
+  curatorId: z.string().uuid(),
+  playlistId: z.string().uuid().nullable().optional(),
+  contactType: z.enum(contactTypes),
+  value: z.string().trim().min(1).max(500),
+  sourceUrl: optionalUrl.optional(),
+  discoveryMethod: z.string().max(200).optional(),
+  verificationStatus: z.enum(verificationStatuses).optional(),
+  notes: z.string().max(4000).optional(),
+  rawExcerpt: z.string().max(8000).optional(),
+});
+
+export const curatorSchema = z.object({
+  name: z.string().trim().max(200).optional(),
+  spotifyUsername: z.string().trim().max(200).optional(),
+  profileUrl: optionalUrl.optional(),
+  website: optionalUrl.optional(),
+  instagram: z.string().max(200).optional(),
+  country: z.string().max(120).optional(),
+  specialization: z.string().max(500).optional(),
+  notes: z.string().max(8000).optional(),
+});
+
+export const matchAdjustmentSchema = z.object({
+  manualAdjustment: z.number().min(-100).max(100),
+  notes: z.string().max(4000).optional(),
+});
+
+export const outreachCampaignSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  releaseId: z.string().uuid().nullable().optional(),
+  notes: z.string().max(8000).optional(),
+});
+
+export const outreachStatuses = [
+  "new",
+  "contact_found",
+  "ready_for_pitching",
+  "draft_prepared",
+  "approved",
+  "sent",
+  "replied",
+  "accepted",
+  "rejected",
+  "follow_up_required",
+  "no_contact_found",
+  "cancelled",
+] as const;
+
+export const outreachMessageUpdateSchema = z.object({
+  status: z.enum(outreachStatuses).optional(),
+  subject: z.string().max(500).optional(),
+  body: z.string().max(16000).optional(),
+  submissionInstructions: z.string().max(8000).optional(),
+  notes: z.string().max(8000).optional(),
+});
+
 export function splitList(value: string): string[] {
   return value
     .split(",")

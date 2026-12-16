@@ -91,11 +91,18 @@ export async function buildPhase2TriggerContext(input: {
     entityId = campaignId;
   }
 
-  if (
-    input.workflowKey === "ai_marketing_strategy" ||
-    input.workflowKey === "generate_social_content" ||
-    input.workflowKey === "release_campaign_trigger"
-  ) {
+  const aiWorkflows = new Set([
+    "ai_marketing_strategy",
+    "generate_social_content",
+    "release_campaign_trigger",
+    "spotify_playlist_discovery",
+    "playlist_description_extraction",
+    "curator_contact_research",
+    "playlist_match_scoring",
+    "curator_outreach_preparation",
+    "export_playlist_database_xlsx",
+  ]);
+  if (aiWorkflows.has(input.workflowKey)) {
     aiTaskId = await createAiTask({
       workspaceId: input.workspaceId,
       taskType: input.workflowKey,

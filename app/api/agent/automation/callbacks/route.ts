@@ -96,6 +96,8 @@ export async function POST(request: Request) {
             campaignId: applied.campaignId ?? null,
             contentCount: applied.contentIds.length,
             approvalCount: applied.approvalIds.length,
+            playlistCount: applied.playlistIds.length,
+            outreachCount: applied.outreachIds.length,
           }
         : null,
     });

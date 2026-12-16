@@ -8,6 +8,14 @@ import {
   updateCampaign,
 } from "./phase2";
 import type { BrainCategory, ContentPlatform, ContentType } from "./phase2-types";
+import {
+  upsertCurator,
+  upsertCuratorContact,
+  upsertOutreachMessage,
+  upsertPlaylist,
+  upsertPlaylistMatch,
+} from "./phase3";
+import type { ContactType, VerificationStatus } from "./phase3-types";
 
 const PLATFORMS = new Set(["instagram", "tiktok", "youtube", "facebook", "other"]);
 const CONTENT_TYPES = new Set(["post", "reel", "story", "short", "video", "carousel", "other"]);
@@ -24,6 +32,8 @@ const BRAIN_CATEGORIES = new Set([
   "content_example",
   "other",
 ]);
+const CONTACT_TYPES = new Set(["email", "instagram", "website", "form", "other"]);
+const VERIFICATION = new Set(["unverified", "verified", "rejected", "unavailable"]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -63,10 +73,18 @@ export async function applyN8nDomainOutput(input: {
   output?: Record<string, unknown> | null;
   entityType?: string | null;
   entityId?: string | null;
-}): Promise<{ campaignId?: string; contentIds: string[]; approvalIds: string[] }> {
+}): Promise<{
+  campaignId?: string;
+  contentIds: string[];
+  approvalIds: string[];
+  playlistIds: string[];
+  outreachIds: string[];
+}> {
   const output = input.output ?? {};
   const contentIds: string[] = [];
   const approvalIds: string[] = [];
+  const playlistIds: string[] = [];
+  const outreachIds: string[] = [];
   let campaignId: string | undefined;
 
   const campaignPayload = asRecord(output.campaign);
@@ -250,6 +268,205 @@ export async function applyN8nDomainOutput(input: {
     });
   }
 
+  const playlistList = Array.isArray(output.playlists)
+    ? output.playlists
+    : Array.isArray(output.playlist)
+      ? [output.playlist]
+      : [];
+  for (const raw of playlistList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const name = asString(item.name);
+    if (!name) continue;
+    const playlistId = await upsertPlaylist({
+      workspaceId: input.workspaceId,
+      name,
+      spotifyId: asString(item.spotifyId ?? item.spotify_id) || null,
+      spotifyUrl: asString(item.spotifyUrl ?? item.spotify_url),
+      description: asString(item.description),
+      ownerUsername: asString(item.ownerUsername ?? item.owner_username),
+      ownerProfileUrl: asString(item.ownerProfileUrl ?? item.owner_profile_url),
+      followers:
+        typeof item.followers === "number"
+          ? item.followers
+          : Number.isFinite(Number(item.followers))
+            ? Number(item.followers)
+            : null,
+      trackCount:
+        typeof item.trackCount === "number"
+          ? item.trackCount
+          : typeof item.track_count === "number"
+            ? item.track_count
+            : Number.isFinite(Number(item.trackCount ?? item.track_count))
+              ? Number(item.trackCount ?? item.track_count)
+              : null,
+      genres: asStringArray(item.genres),
+      discoverySource: asString(item.discoverySource ?? item.discovery_source) || "n8n",
+      notes: asString(item.notes),
+    });
+    playlistIds.push(playlistId);
+
+    const contacts = Array.isArray(item.contacts) ? item.contacts : [];
+    let curatorId: string | undefined;
+    const ownerUsername = asString(item.ownerUsername ?? item.owner_username);
+    if (ownerUsername || asString(item.curatorName ?? item.curator_name)) {
+      curatorId = await upsertCurator({
+        workspaceId: input.workspaceId,
+        name: asString(item.curatorName ?? item.curator_name) || ownerUsername,
+        spotifyUsername: ownerUsername,
+        profileUrl: asString(item.ownerProfileUrl ?? item.owner_profile_url),
+        website: asString(item.website),
+        instagram: asString(item.instagram),
+        country: asString(item.country),
+        specialization: asString(item.specialization),
+      });
+    }
+    for (const contactRaw of contacts) {
+      const contact = asRecord(contactRaw);
+      if (!contact || !curatorId) continue;
+      const contactTypeRaw = asString(contact.contactType ?? contact.contact_type, "email");
+      const verificationRaw = asString(
+        contact.verificationStatus ?? contact.verification_status,
+        "unverified",
+      );
+      // Never accept invented/guessed emails as verified.
+      const verification = (
+        VERIFICATION.has(verificationRaw) ? verificationRaw : "unverified"
+      ) as VerificationStatus;
+      const safeVerification =
+        verification === "verified" &&
+        !asString(contact.sourceUrl ?? contact.source_url) &&
+        !asString(contact.discoveryMethod ?? contact.discovery_method)
+          ? "unverified"
+          : verification;
+      await upsertCuratorContact({
+        workspaceId: input.workspaceId,
+        curatorId,
+        playlistId,
+        contactType: (CONTACT_TYPES.has(contactTypeRaw) ? contactTypeRaw : "other") as ContactType,
+        value: asString(contact.value),
+        sourceUrl: asString(contact.sourceUrl ?? contact.source_url),
+        discoveryMethod:
+          asString(contact.discoveryMethod ?? contact.discovery_method) ||
+          "spotify_playlist_description",
+        verificationStatus: safeVerification,
+        rawExcerpt: asString(contact.rawExcerpt ?? contact.raw_excerpt),
+        sourceType: asString(contact.sourceType ?? contact.source_type),
+      });
+    }
+  }
+
+  const matchList = Array.isArray(output.matches)
+    ? output.matches
+    : Array.isArray(output.playlistMatches)
+      ? output.playlistMatches
+      : [];
+  for (const raw of matchList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const playlistId = asString(item.playlistId ?? item.playlist_id);
+    const releaseId =
+      asString(item.releaseId ?? item.release_id) ||
+      (input.entityType === "release" ? asString(input.entityId) : "");
+    if (!playlistId || !releaseId) continue;
+    const score = Number(item.score ?? item.effectiveScore ?? 0);
+    if (!Number.isFinite(score)) continue;
+    await upsertPlaylistMatch({
+      workspaceId: input.workspaceId,
+      playlistId,
+      releaseId,
+      score,
+      scoreBreakdown: asRecord(item.scoreBreakdown ?? item.score_breakdown) ?? undefined,
+      manualAdjustment: Number(item.manualAdjustment ?? item.manual_adjustment ?? 0) || 0,
+      notes: asString(item.notes),
+      sourceExecutionId: input.executionId,
+    });
+  }
+
+  const curatorList = Array.isArray(output.curators) ? output.curators : [];
+  for (const raw of curatorList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const curatorId = await upsertCurator({
+      workspaceId: input.workspaceId,
+      name: asString(item.name),
+      spotifyUsername: asString(item.spotifyUsername ?? item.spotify_username),
+      profileUrl: asString(item.profileUrl ?? item.profile_url),
+      website: asString(item.website),
+      instagram: asString(item.instagram),
+      country: asString(item.country),
+      specialization: asString(item.specialization),
+      notes: asString(item.notes),
+    });
+    const contacts = Array.isArray(item.contacts) ? item.contacts : [];
+    for (const contactRaw of contacts) {
+      const contact = asRecord(contactRaw);
+      if (!contact) continue;
+      const contactTypeRaw = asString(contact.contactType ?? contact.contact_type, "email");
+      const verificationRaw = asString(
+        contact.verificationStatus ?? contact.verification_status,
+        "unverified",
+      );
+      const verification = (
+        VERIFICATION.has(verificationRaw) ? verificationRaw : "unverified"
+      ) as VerificationStatus;
+      await upsertCuratorContact({
+        workspaceId: input.workspaceId,
+        curatorId,
+        playlistId: asString(contact.playlistId ?? contact.playlist_id) || null,
+        contactType: (CONTACT_TYPES.has(contactTypeRaw) ? contactTypeRaw : "other") as ContactType,
+        value: asString(contact.value),
+        sourceUrl: asString(contact.sourceUrl ?? contact.source_url),
+        discoveryMethod: asString(contact.discoveryMethod ?? contact.discovery_method),
+        verificationStatus: verification === "verified" && !asString(contact.sourceUrl ?? contact.source_url)
+          ? "unverified"
+          : verification,
+        rawExcerpt: asString(contact.rawExcerpt ?? contact.raw_excerpt),
+      });
+    }
+  }
+
+  const outreachList = Array.isArray(output.outreachMessages)
+    ? output.outreachMessages
+    : Array.isArray(output.outreach_messages)
+      ? output.outreach_messages
+      : [];
+  for (const raw of outreachList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const result = await upsertOutreachMessage({
+      workspaceId: input.workspaceId,
+      outreachCampaignId: asString(item.outreachCampaignId ?? item.outreach_campaign_id) || null,
+      releaseId:
+        asString(item.releaseId ?? item.release_id) ||
+        (input.entityType === "release" ? input.entityId : null),
+      playlistId: asString(item.playlistId ?? item.playlist_id) || null,
+      curatorId: asString(item.curatorId ?? item.curator_id) || null,
+      contactId: asString(item.contactId ?? item.contact_id) || null,
+      status: (asString(item.status, "draft_prepared") as never) || "draft_prepared",
+      subject: asString(item.subject),
+      body: asString(item.body),
+      submissionInstructions: asString(
+        item.submissionInstructions ?? item.submission_instructions,
+      ),
+      notes: asString(item.notes),
+      sourceExecutionId: input.executionId,
+    });
+    outreachIds.push(result.id);
+  }
+
+  if (outreachIds.length > 0 && (input.status === "pending_approval" || Boolean(asRecord(output.approval)))) {
+    const approvalId = await createApprovalRequest({
+      workspaceId: input.workspaceId,
+      entityType: "outreach_message",
+      entityId: outreachIds[0],
+      title: `Review outreach draft${outreachIds.length > 1 ? `s (${outreachIds.length})` : ""}`,
+      summary: asString(output.summary) || "Outreach message prepared for approval. Nothing was sent.",
+      requestedByExecutionId: input.executionId,
+    });
+    approvalIds.push(approvalId);
+  }
+
   const aiTaskId = asString(output.aiTaskId ?? output.ai_task_id);
   if (aiTaskId) {
     await updateAiTask(aiTaskId, {
@@ -265,5 +482,5 @@ export async function applyN8nDomainOutput(input: {
     });
   }
 
-  return { campaignId, contentIds, approvalIds };
+  return { campaignId, contentIds, approvalIds, playlistIds, outreachIds };
 }

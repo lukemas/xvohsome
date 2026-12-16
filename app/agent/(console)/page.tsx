@@ -14,6 +14,7 @@ import {
 } from "@/components/agent/ui";
 import type { AutomationExecutionRow, N8nHealth } from "@/lib/agent/n8n/types";
 import type { CampaignSummary, ContentItem } from "@/lib/agent/phase2-types";
+import type { OutreachMessage, PlaylistMatch } from "@/lib/agent/phase3-types";
 import type { ActivityItem, ArtistProfile, ReleaseSummary } from "@/lib/agent/types";
 
 type DashboardData = {
@@ -26,6 +27,9 @@ type DashboardData = {
   pendingApprovals: number;
   activeCampaigns: CampaignSummary[];
   pendingContent: ContentItem[];
+  playlistStats: { playlists: number; matches: number; contacts: number; outreachDrafts: number };
+  topMatches: PlaylistMatch[];
+  outreachDrafts: OutreachMessage[];
   integrations: Record<string, string>;
   n8n: N8nHealth;
 };
@@ -252,11 +256,61 @@ export default function DashboardPage() {
         </Panel>
       </div>
 
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Playlist intelligence</h2>
+            <Link href="/agent/playlists" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Open
+            </Link>
+          </div>
+          <p className="text-sm text-[#d8d2cc]">
+            {data.playlistStats?.playlists ?? 0} playlists · {data.playlistStats?.matches ?? 0} matches ·{" "}
+            {data.playlistStats?.contacts ?? 0} contacts
+          </p>
+          {(data.topMatches ?? []).length === 0 ? (
+            <p className="mt-3 text-sm text-[#8f8a86]">No scored matches yet. Run discovery/scoring when Spotify is wired in n8n.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {data.topMatches.slice(0, 4).map((match) => (
+                <li key={match.id} className="flex items-center justify-between text-sm">
+                  <span className="text-[#d8d2cc]">{match.playlistName}</span>
+                  <StatusPill>{match.effectiveScore.toFixed(0)}</StatusPill>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Outreach drafts</h2>
+            <Link href="/agent/outreach" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Open
+            </Link>
+          </div>
+          {(data.outreachDrafts ?? []).length === 0 ? (
+            <EmptyState
+              title="No outreach drafts"
+              detail={`${data.playlistStats?.outreachDrafts ?? 0} draft(s) tracked. Preparation never auto-sends.`}
+            />
+          ) : (
+            <ul className="space-y-2">
+              {data.outreachDrafts.map((item) => (
+                <li key={item.id} className="rounded-xl border border-white/8 px-3 py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm text-[#ece8e4]">{item.curatorName || item.subject || "Draft"}</p>
+                    <StatusPill>{item.status}</StatusPill>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <UnavailableState title="Scheduled posts" detail="Social scheduling arrives later. No posts are invented here." />
         <UnavailableState title="Recent publications" detail="Publishing history requires platform OAuth and n8n publish workflows." />
-        <UnavailableState title="Playlist discovery" detail="Spotify playlist research arrives in Phase 3." />
-        <UnavailableState title="Outreach statistics" detail="Curator outreach arrives in Phase 3." />
         <UnavailableState title="Marketing performance" detail="Analytics arrives in Phase 5. No metrics are fabricated." />
         <UnavailableState
           title="AI recommendations"
