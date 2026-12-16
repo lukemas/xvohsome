@@ -16,6 +16,16 @@ import {
   upsertPlaylistMatch,
 } from "./phase3";
 import type { ContactType, VerificationStatus } from "./phase3-types";
+import {
+  createAnalyticsSnapshot,
+  createPublication,
+  enqueuePublication,
+  storeOAuthToken,
+  updatePublicationQueue,
+  upsertScheduledPost,
+  upsertSocialAccount,
+} from "./phase4";
+import type { SocialAccountStatus, SocialPlatform } from "./phase4-types";
 
 const PLATFORMS = new Set(["instagram", "tiktok", "youtube", "facebook", "other"]);
 const CONTENT_TYPES = new Set(["post", "reel", "story", "short", "video", "carousel", "other"]);
@@ -34,6 +44,8 @@ const BRAIN_CATEGORIES = new Set([
 ]);
 const CONTACT_TYPES = new Set(["email", "instagram", "website", "form", "other"]);
 const VERIFICATION = new Set(["unverified", "verified", "rejected", "unavailable"]);
+const SOCIAL_PLATFORMS = new Set(["instagram", "tiktok", "youtube", "facebook"]);
+const ACCOUNT_STATUSES = new Set(["disconnected", "pending", "connected", "error", "revoked"]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -79,12 +91,16 @@ export async function applyN8nDomainOutput(input: {
   approvalIds: string[];
   playlistIds: string[];
   outreachIds: string[];
+  publicationIds: string[];
+  scheduledPostIds: string[];
 }> {
   const output = input.output ?? {};
   const contentIds: string[] = [];
   const approvalIds: string[] = [];
   const playlistIds: string[] = [];
   const outreachIds: string[] = [];
+  const publicationIds: string[] = [];
+  const scheduledPostIds: string[] = [];
   let campaignId: string | undefined;
 
   const campaignPayload = asRecord(output.campaign);
@@ -467,6 +483,161 @@ export async function applyN8nDomainOutput(input: {
     approvalIds.push(approvalId);
   }
 
+  const accountList = Array.isArray(output.socialAccounts)
+    ? output.socialAccounts
+    : Array.isArray(output.social_accounts)
+      ? output.social_accounts
+      : [];
+  for (const raw of accountList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const platformRaw = asString(item.platform);
+    if (!SOCIAL_PLATFORMS.has(platformRaw)) continue;
+    const statusRaw = asString(item.status, "pending");
+    // Never mark connected without an external account id from the provider.
+    let status = (ACCOUNT_STATUSES.has(statusRaw) ? statusRaw : "pending") as SocialAccountStatus;
+    const externalId = asString(item.externalAccountId ?? item.external_account_id);
+    if (status === "connected" && !externalId) status = "pending";
+    const accountId = await upsertSocialAccount({
+      workspaceId: input.workspaceId,
+      platform: platformRaw as SocialPlatform,
+      accountName: asString(item.accountName ?? item.account_name),
+      externalAccountId: externalId,
+      profileUrl: asString(item.profileUrl ?? item.profile_url),
+      status,
+      scopes: asStringArray(item.scopes),
+      lastError: asString(item.lastError ?? item.last_error),
+      metadata: item,
+    });
+    const accessToken = asString(item.accessToken ?? item.access_token);
+    if (accessToken) {
+      await storeOAuthToken({
+        workspaceId: input.workspaceId,
+        socialAccountId: accountId,
+        tokenKind: "access",
+        token: accessToken,
+        expiresAt: asString(item.expiresAt ?? item.expires_at) || null,
+      });
+    }
+    const refreshToken = asString(item.refreshToken ?? item.refresh_token);
+    if (refreshToken) {
+      await storeOAuthToken({
+        workspaceId: input.workspaceId,
+        socialAccountId: accountId,
+        tokenKind: "refresh",
+        token: refreshToken,
+      });
+    }
+  }
+
+  const scheduledList = Array.isArray(output.scheduledPosts)
+    ? output.scheduledPosts
+    : Array.isArray(output.scheduled_posts)
+      ? output.scheduled_posts
+      : [];
+  for (const raw of scheduledList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const platform = asString(item.platform, "other");
+    const id = await upsertScheduledPost({
+      workspaceId: input.workspaceId,
+      id: asString(item.id) || undefined,
+      socialAccountId: asString(item.socialAccountId ?? item.social_account_id) || null,
+      contentItemId: asString(item.contentItemId ?? item.content_item_id) || null,
+      platform,
+      title: asString(item.title),
+      caption: asString(item.caption),
+      status: (asString(item.status, "scheduled") as never) || "scheduled",
+      scheduledFor: asString(item.scheduledFor ?? item.scheduled_for) || null,
+      externalPostId: asString(item.externalPostId ?? item.external_post_id),
+      externalUrl: asString(item.externalUrl ?? item.external_url),
+      errorMessage: asString(item.errorMessage ?? item.error_message),
+      sourceExecutionId: input.executionId,
+      payload: item,
+    });
+    scheduledPostIds.push(id);
+  }
+
+  const publicationList = Array.isArray(output.publications) ? output.publications : [];
+  for (const raw of publicationList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const platform = asString(item.platform);
+    if (!platform) continue;
+    // Only record published when provider ids/urls are present — no fake success.
+    const externalPostId = asString(item.externalPostId ?? item.external_post_id);
+    const externalUrl = asString(item.externalUrl ?? item.external_url);
+    const statusRaw = asString(item.status, externalPostId || externalUrl ? "published" : "failed");
+    if (statusRaw === "published" && !externalPostId && !externalUrl) continue;
+    const id = await createPublication({
+      workspaceId: input.workspaceId,
+      socialAccountId: asString(item.socialAccountId ?? item.social_account_id) || null,
+      scheduledPostId: asString(item.scheduledPostId ?? item.scheduled_post_id) || null,
+      contentItemId: asString(item.contentItemId ?? item.content_item_id) || null,
+      platform,
+      status: statusRaw === "failed" || statusRaw === "deleted" ? (statusRaw as "failed" | "deleted") : "published",
+      externalPostId,
+      externalUrl,
+      publishedAt: asString(item.publishedAt ?? item.published_at) || undefined,
+      metrics: asRecord(item.metrics) ?? {},
+      sourceExecutionId: input.executionId,
+      rawResponse: item,
+      errorMessage: asString(item.errorMessage ?? item.error_message),
+    });
+    publicationIds.push(id);
+    const queueId = asString(item.publicationQueueId ?? item.publication_queue_id);
+    if (queueId) {
+      await updatePublicationQueue(input.workspaceId, queueId, {
+        status: statusRaw === "published" ? "published" : "failed",
+        executionId: input.executionId,
+        errorMessage: asString(item.errorMessage ?? item.error_message),
+      });
+    }
+  }
+
+  const queueList = Array.isArray(output.queueItems)
+    ? output.queueItems
+    : Array.isArray(output.publication_queue)
+      ? output.publication_queue
+      : [];
+  for (const raw of queueList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    await enqueuePublication({
+      workspaceId: input.workspaceId,
+      platform: asString(item.platform, "other"),
+      status: (asString(item.status, "queued") as never) || "queued",
+      entityType: asString(item.entityType ?? item.entity_type) || null,
+      entityId: asString(item.entityId ?? item.entity_id) || null,
+      scheduledFor: asString(item.scheduledFor ?? item.scheduled_for) || null,
+      payload: item,
+      idempotencyKey: asString(item.idempotencyKey ?? item.idempotency_key) || null,
+      executionId: input.executionId,
+    });
+  }
+
+  const analyticsList = Array.isArray(output.analyticsSnapshots)
+    ? output.analyticsSnapshots
+    : Array.isArray(output.analytics_snapshots)
+      ? output.analytics_snapshots
+      : [];
+  for (const raw of analyticsList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const metrics = asRecord(item.metrics);
+    if (!metrics || Object.keys(metrics).length === 0) continue; // never invent metrics
+    await createAnalyticsSnapshot({
+      workspaceId: input.workspaceId,
+      platform: asString(item.platform, "all"),
+      periodStart: asString(item.periodStart ?? item.period_start).slice(0, 10),
+      periodEnd: asString(item.periodEnd ?? item.period_end).slice(0, 10),
+      metrics,
+      source: asString(item.source, "n8n"),
+      sourceExecutionId: input.executionId,
+      notes: asString(item.notes),
+    });
+  }
+
   const aiTaskId = asString(output.aiTaskId ?? output.ai_task_id);
   if (aiTaskId) {
     await updateAiTask(aiTaskId, {
@@ -482,5 +653,13 @@ export async function applyN8nDomainOutput(input: {
     });
   }
 
-  return { campaignId, contentIds, approvalIds, playlistIds, outreachIds };
+  return {
+    campaignId,
+    contentIds,
+    approvalIds,
+    playlistIds,
+    outreachIds,
+    publicationIds,
+    scheduledPostIds,
+  };
 }

@@ -229,6 +229,49 @@ export const outreachMessageUpdateSchema = z.object({
   notes: z.string().max(8000).optional(),
 });
 
+export const socialPlatforms = ["instagram", "tiktok", "youtube", "facebook"] as const;
+export const socialAccountStatuses = [
+  "disconnected",
+  "pending",
+  "connected",
+  "error",
+  "revoked",
+] as const;
+
+export const socialAccountSchema = z.object({
+  platform: z.enum(socialPlatforms),
+  accountName: z.string().trim().max(200).optional(),
+  externalAccountId: z.string().trim().max(200).optional(),
+  profileUrl: optionalUrl.optional(),
+  // Clients cannot self-declare connected without going through n8n/callback evidence.
+  status: z.enum(["disconnected", "pending", "error", "revoked"]).optional(),
+});
+
+const optionalDateTime = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || !Number.isNaN(Date.parse(value)), "Use an ISO date-time.")
+  .nullable()
+  .optional();
+
+export const schedulePostSchema = z.object({
+  platform: z.enum(["instagram", "tiktok", "youtube", "facebook", "other"]),
+  socialAccountId: z.string().uuid().nullable().optional(),
+  contentItemId: z.string().uuid().nullable().optional(),
+  title: z.string().max(300).optional(),
+  caption: z.string().max(8000).optional(),
+  scheduledFor: optionalDateTime,
+  status: z.enum(["draft", "scheduled", "paused", "cancelled"]).optional(),
+});
+
+export const publishQueueSchema = z.object({
+  platform: z.enum(socialPlatforms),
+  contentItemId: z.string().uuid(),
+  socialAccountId: z.string().uuid().optional(),
+  scheduledFor: optionalDateTime,
+  triggerNow: z.boolean().optional(),
+});
+
 export function splitList(value: string): string[] {
   return value
     .split(",")

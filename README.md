@@ -34,7 +34,14 @@ n8n is the central automation engine. Increment A adds:
 - UI: Playlist Discovery, Curator CRM, Outreach; real XLSX export from workspace data
 - Verified contacts require a source; no invented emails; no auto-send
 
-Social publish workflows stay pending until Increment D and never fake success.
+### Phase 4 social publishing + analytics (Increment D)
+
+- Social accounts, encrypted OAuth tokens, scheduled posts, publications, analytics snapshots
+- Triggerable publish/schedule/analytics workflows via n8n
+- UI: Social Accounts, Calendar, Analytics
+- Connected/published only after real provider ids/urls; no fabricated metrics
+
+Platform OAuth secrets belong in n8n. Tokens in Postgres are encrypted at rest and never sent to the browser.
 
 ### Local development
 

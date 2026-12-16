@@ -15,6 +15,7 @@ import {
 import type { AutomationExecutionRow, N8nHealth } from "@/lib/agent/n8n/types";
 import type { CampaignSummary, ContentItem } from "@/lib/agent/phase2-types";
 import type { OutreachMessage, PlaylistMatch } from "@/lib/agent/phase3-types";
+import type { Publication, ScheduledPost } from "@/lib/agent/phase4-types";
 import type { ActivityItem, ArtistProfile, ReleaseSummary } from "@/lib/agent/types";
 
 type DashboardData = {
@@ -30,6 +31,15 @@ type DashboardData = {
   playlistStats: { playlists: number; matches: number; contacts: number; outreachDrafts: number };
   topMatches: PlaylistMatch[];
   outreachDrafts: OutreachMessage[];
+  socialStats: {
+    connectedAccounts: number;
+    scheduled: number;
+    published: number;
+    queueOpen: number;
+    analyticsSnapshots: number;
+  };
+  recentPublications: Publication[];
+  upcomingScheduled: ScheduledPost[];
   integrations: Record<string, string>;
   n8n: N8nHealth;
 };
@@ -308,14 +318,69 @@ export default function DashboardPage() {
         </Panel>
       </div>
 
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Publishing</h2>
+            <Link href="/agent/calendar" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Calendar
+            </Link>
+          </div>
+          <p className="text-sm text-[#d8d2cc]">
+            {data.socialStats?.connectedAccounts ?? 0} connected · {data.socialStats?.scheduled ?? 0} scheduled ·{" "}
+            {data.socialStats?.published ?? 0} published · {data.socialStats?.queueOpen ?? 0} queued
+          </p>
+          {(data.upcomingScheduled ?? []).length === 0 ? (
+            <p className="mt-3 text-sm text-[#8f8a86]">No upcoming scheduled posts.</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {data.upcomingScheduled.map((post) => (
+                <li key={post.id} className="flex items-center justify-between text-sm">
+                  <span className="text-[#d8d2cc]">
+                    {post.platform} · {post.title || "Untitled"}
+                  </span>
+                  <StatusPill>{post.status}</StatusPill>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-[#ece8e4]">Recent publications</h2>
+            <Link href="/agent/analytics" className="text-xs text-[#a894b0] hover:text-[#ece8e4]">
+              Analytics
+            </Link>
+          </div>
+          {(data.recentPublications ?? []).length === 0 ? (
+            <EmptyState
+              title="No publications yet"
+              detail={`${data.socialStats?.analyticsSnapshots ?? 0} analytics snapshot(s). Nothing is invented.`}
+            />
+          ) : (
+            <ul className="space-y-2">
+              {data.recentPublications.map((pub) => (
+                <li key={pub.id} className="flex items-center justify-between rounded-xl border border-white/8 px-3 py-2">
+                  <span className="text-sm text-[#d8d2cc]">{pub.platform}</span>
+                  <StatusPill>{pub.status}</StatusPill>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <UnavailableState title="Scheduled posts" detail="Social scheduling arrives later. No posts are invented here." />
-        <UnavailableState title="Recent publications" detail="Publishing history requires platform OAuth and n8n publish workflows." />
-        <UnavailableState title="Marketing performance" detail="Analytics arrives in Phase 5. No metrics are fabricated." />
         <UnavailableState
           title="AI recommendations"
           detail="OpenAI credentials belong in n8n. Use Campaigns → Generate strategy when n8n is configured."
         />
+        <Link href="/agent/social" className="block">
+          <UnavailableState
+            title="Social OAuth"
+            detail="Add accounts under Social Accounts. Connected only after n8n returns a real external id."
+          />
+        </Link>
       </div>
     </div>
   );
