@@ -75,7 +75,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/schedule-social-publication",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "daily_marketing_report",
@@ -85,7 +85,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/daily-marketing-report",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "publish_instagram",
@@ -95,7 +95,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/publish-instagram",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "publish_tiktok",
@@ -105,7 +105,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/publish-tiktok",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "publish_youtube",
@@ -115,7 +115,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/publish-youtube",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "collect_social_analytics",
@@ -125,7 +125,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "schedule",
     n8nWebhookPath: "webhook/xvohsome/collect-social-analytics",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "spotify_playlist_discovery",

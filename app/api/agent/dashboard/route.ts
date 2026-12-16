@@ -5,6 +5,7 @@ import { getN8nHealthSnapshot, n8nConfigured } from "@/lib/agent/n8n/client";
 import { countPendingApprovals, ensureWorkflowRegistry, listExecutions } from "@/lib/agent/n8n/store";
 import { listActiveCampaigns, listContentItems } from "@/lib/agent/phase2";
 import { countPlaylistDiscovery, listOutreachMessages, listPlaylistMatches } from "@/lib/agent/phase3";
+import { countSocialPublishing, listPublications, listScheduledPosts } from "@/lib/agent/phase4";
 import { getProfile, listActivity, listReleases } from "@/lib/agent/queries";
 import { activeStorageBackend, supabaseConfigured } from "@/lib/agent/storage";
 
@@ -26,6 +27,9 @@ export async function GET() {
       playlistStats,
       topMatches,
       outreachDrafts,
+      socialStats,
+      recentPublications,
+      upcomingScheduled,
     ] = await Promise.all([
       getProfile(session.workspaceId),
       listReleases(session.workspaceId),
@@ -37,6 +41,9 @@ export async function GET() {
       countPlaylistDiscovery(session.workspaceId),
       listPlaylistMatches(session.workspaceId).then((rows) => rows.slice(0, 6)),
       listOutreachMessages(session.workspaceId, { status: "draft_prepared" }),
+      countSocialPublishing(session.workspaceId),
+      listPublications(session.workspaceId, 6),
+      listScheduledPosts(session.workspaceId, { status: "scheduled" }).then((rows) => rows.slice(0, 6)),
     ]);
     const today = new Date().toISOString().slice(0, 10);
     const upcoming = releases.filter((release) => release.releaseDate && release.releaseDate >= today);
@@ -57,6 +64,9 @@ export async function GET() {
       playlistStats,
       topMatches,
       outreachDrafts: outreachDrafts.slice(0, 6),
+      socialStats,
+      recentPublications,
+      upcomingScheduled,
       integrations: {
         database: databaseMode(),
         storage: activeStorageBackend(),
@@ -64,9 +74,9 @@ export async function GET() {
         n8n: n8n.status,
         openai: n8nConfigured() ? "n8n_only" : "n8n_only_unavailable",
         spotify: n8nConfigured() ? "n8n_preferred" : spotifyConfigured ? "partial" : "unavailable",
-        meta: "unavailable",
-        tiktok: "unavailable",
-        youtube: "unavailable",
+        meta: socialStats.connectedAccounts > 0 ? "accounts_present" : "unavailable",
+        tiktok: socialStats.connectedAccounts > 0 ? "accounts_present" : "unavailable",
+        youtube: socialStats.connectedAccounts > 0 ? "accounts_present" : "unavailable",
       },
       n8n,
     });

@@ -84,7 +84,7 @@ export default function ApprovalsPage() {
       <PageHeader
         eyebrow="Hybrid review"
         title="Approvals"
-        description="Review strategy and content drafts before anything moves further. Approving content never publishes to social platforms in this increment."
+        description="Review strategy and content drafts before anything moves further. Approving content never invents a publish — queue from Calendar/Content after approval."
         actions={
           <>
             <Button

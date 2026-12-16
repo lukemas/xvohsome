@@ -101,6 +101,12 @@ export async function buildPhase2TriggerContext(input: {
     "playlist_match_scoring",
     "curator_outreach_preparation",
     "export_playlist_database_xlsx",
+    "schedule_social_publication",
+    "publish_instagram",
+    "publish_tiktok",
+    "publish_youtube",
+    "collect_social_analytics",
+    "daily_marketing_report",
   ]);
   if (aiWorkflows.has(input.workflowKey)) {
     aiTaskId = await createAiTask({

@@ -98,6 +98,8 @@ export async function POST(request: Request) {
             approvalCount: applied.approvalIds.length,
             playlistCount: applied.playlistIds.length,
             outreachCount: applied.outreachIds.length,
+            publicationCount: applied.publicationIds.length,
+            scheduledPostCount: applied.scheduledPostIds.length,
           }
         : null,
     });

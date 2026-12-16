@@ -10,12 +10,12 @@ const NAV = [
   { href: "/agent/campaigns", label: "Campaigns" },
   { href: "/agent/content", label: "Content Studio" },
   { href: "/agent/approvals", label: "Approvals" },
-  { href: "/agent/calendar", label: "Calendar", soon: true },
-  { href: "/agent/social", label: "Social Accounts", soon: true },
+  { href: "/agent/calendar", label: "Calendar" },
+  { href: "/agent/social", label: "Social Accounts" },
   { href: "/agent/playlists", label: "Playlist Discovery" },
   { href: "/agent/curators", label: "Curator CRM" },
   { href: "/agent/outreach", label: "Outreach" },
-  { href: "/agent/analytics", label: "Analytics", soon: true },
+  { href: "/agent/analytics", label: "Analytics" },
   { href: "/agent/brain", label: "Artist Brain" },
   { href: "/agent/profile", label: "Artist Profile" },
   { href: "/agent/settings", label: "Settings" },
@@ -45,12 +45,11 @@ export function Sidebar({
               key={item.href}
               href={item.href}
               onClick={onNavigate}
-              className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm transition ${
+              className={`block rounded-xl px-3 py-2 text-sm transition ${
                 active ? "bg-[#8d7a98]/20 text-[#f0eaf2]" : "text-[#b7b1ab] hover:bg-white/5 hover:text-[#ece8e4]"
               }`}
             >
-              <span>{item.label}</span>
-              {item.soon ? <span className="text-[10px] uppercase tracking-[0.14em] text-[#7d7874]">Soon</span> : null}
+              {item.label}
             </Link>
           );
         })}
