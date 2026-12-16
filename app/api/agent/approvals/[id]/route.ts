@@ -18,6 +18,7 @@ import {
   updateContentItem,
 } from "@/lib/agent/phase2";
 import { buildPhase2TriggerContext } from "@/lib/agent/phase2-trigger";
+import { updateOutreachMessage } from "@/lib/agent/phase3";
 import { approvalDecisionSchema, zodError } from "@/lib/agent/validation";
 
 export const runtime = "nodejs";
@@ -53,6 +54,12 @@ export async function POST(request: Request, { params }: Params) {
     if (existing.entityType === "content_item" && existing.entityId) {
       await updateContentItem(session.workspaceId, existing.entityId, {
         status: parsed.data.decision === "approved" ? "approved" : "rejected",
+      });
+    }
+    if (existing.entityType === "outreach_message" && existing.entityId) {
+      await updateOutreachMessage(session.workspaceId, existing.entityId, {
+        status: parsed.data.decision === "approved" ? "approved" : "rejected",
+        notes: parsed.data.notes,
       });
     }
 
@@ -174,7 +181,9 @@ export async function POST(request: Request, { params }: Params) {
       note:
         parsed.data.decision === "approved" && existing.entityType === "content_item"
           ? "Content approved. Social publishing workflows are not live yet — nothing was posted."
-          : undefined,
+          : parsed.data.decision === "approved" && existing.entityType === "outreach_message"
+            ? "Outreach draft approved. Nothing was emailed automatically."
+            : undefined,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not decide approval.";

@@ -144,8 +144,8 @@ export default function AutomationPage() {
             </Button>
           </div>
           <p className="mb-4 text-xs text-[#8f8a86]">
-            Triggerable now: smoke, release campaign trigger, AI marketing strategy, generate social content.
-            Social publish and playlist workflows stay pending until later increments.
+            Triggerable now: smoke, Phase 2 marketing workflows, and Phase 3 playlist/curator workflows.
+            Social publish workflows stay pending until Increment D.
           </p>
           <ul className="space-y-2">
             {workflows.map((workflow) => (

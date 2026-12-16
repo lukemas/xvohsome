@@ -135,7 +135,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/spotify-playlist-discovery",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "playlist_description_extraction",
@@ -145,7 +145,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/playlist-description-extraction",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "curator_contact_research",
@@ -155,7 +155,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/curator-contact-research",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "playlist_match_scoring",
@@ -165,7 +165,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "event",
     n8nWebhookPath: "webhook/xvohsome/playlist-match-scoring",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "curator_outreach_preparation",
@@ -175,7 +175,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/curator-outreach-preparation",
     requiresApproval: true,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "export_playlist_database_xlsx",
@@ -185,7 +185,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     triggerMode: "manual",
     n8nWebhookPath: "webhook/xvohsome/export-playlist-database-xlsx",
     requiresApproval: false,
-    manualTriggerEnabled: false,
+    manualTriggerEnabled: true,
   },
   {
     workflowKey: "scheduled_campaign_execution",
