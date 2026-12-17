@@ -1,8 +1,9 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { resolveAuthSecret } from "./auth";
 
 function encryptionKey(): Buffer {
-  const secret = process.env.AUTH_SECRET?.trim() || "dev-only-auth-secret-not-for-production";
-  return createHash("sha256").update(`oauth:${secret}`).digest();
+  // Must match session/password secret derivation so hosted apps stay consistent when AUTH_SECRET is unset.
+  return createHash("sha256").update(`oauth:${resolveAuthSecret()}`).digest();
 }
 
 /** Encrypt a secret for oauth_tokens storage. Never log plaintext. */

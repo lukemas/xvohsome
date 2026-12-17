@@ -18,11 +18,19 @@ import {
 import type { PlaylistMatch, PlaylistSummary } from "@/lib/agent/phase3-types";
 import type { ReleaseSummary } from "@/lib/agent/types";
 
+type DiscoveryStatus = {
+  spotify: string;
+  discoveryReady: boolean;
+  note: string;
+};
+
 export default function PlaylistsPage() {
   const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [matches, setMatches] = useState<PlaylistMatch[]>([]);
   const [releases, setReleases] = useState<ReleaseSummary[]>([]);
+  const [discovery, setDiscovery] = useState<DiscoveryStatus | null>(null);
   const [releaseId, setReleaseId] = useState("");
+  const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,18 +47,27 @@ export default function PlaylistsPage() {
     setLoading(true);
     setError(null);
     try {
-      const query = releaseId ? `?releaseId=${releaseId}` : "";
-      const [playlistsRes, releasesRes] = await Promise.all([
-        fetch(`/api/agent/playlists${query}`),
+      const listQuery = releaseId ? `?releaseId=${releaseId}` : "";
+      const [playlistsRes, releasesRes, discoverRes] = await Promise.all([
+        fetch(`/api/agent/playlists${listQuery}`),
         fetch("/api/agent/releases"),
+        fetch("/api/agent/playlists/discover"),
       ]);
       const playlistsBody = await playlistsRes.json();
       const releasesBody = await releasesRes.json();
+      const discoverBody = await discoverRes.json();
       if (!playlistsRes.ok) throw new Error(playlistsBody.error || "Could not load playlists.");
       if (!releasesRes.ok) throw new Error(releasesBody.error || "Could not load releases.");
       setPlaylists(playlistsBody.playlists);
       setMatches(playlistsBody.matches);
       setReleases(releasesBody.releases);
+      if (discoverRes.ok) {
+        setDiscovery({
+          spotify: discoverBody.spotify,
+          discoveryReady: Boolean(discoverBody.discoveryReady),
+          note: discoverBody.note || "",
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load playlists.");
     } finally {
@@ -86,7 +103,7 @@ export default function PlaylistsPage() {
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not save playlist.");
       setForm({ name: "", spotifyUrl: "", ownerUsername: "", description: "", genres: "" });
-      setNotice("Playlist saved. Discovery still needs Spotify credentials in n8n.");
+      setNotice("Playlist saved.");
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save playlist.");
@@ -95,26 +112,47 @@ export default function PlaylistsPage() {
     }
   }
 
-  async function triggerWorkflow(workflowKey: string) {
-    setBusy(workflowKey);
+  async function runDiscovery() {
+    setBusy("discover");
     setNotice(null);
     setError(null);
     try {
-      const res = await fetch("/api/agent/automation/trigger", {
+      const res = await fetch("/api/agent/playlists/discover", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          workflowKey,
-          entityType: releaseId ? "release" : undefined,
-          entityId: releaseId || undefined,
-          input: { releaseId: releaseId || undefined, source: "playlists_page" },
+          releaseId: releaseId || undefined,
+          query: query || undefined,
+          extractContacts: true,
+          scoreMatches: Boolean(releaseId),
         }),
       });
       const body = await res.json();
-      setNotice(body.error || `${workflowKey}: ${body.execution?.status || "done"}`);
+      if (!res.ok) {
+        setError(body.error || "Discovery failed.");
+        if (body.spotify) {
+          setDiscovery({
+            spotify: body.spotify,
+            discoveryReady: false,
+            note: body.error || "",
+          });
+        }
+        return;
+      }
+      if (body.mode === "spotify_local") {
+        setPlaylists(body.playlists);
+        setMatches(body.matches);
+        setNotice(
+          `Found ${body.found} playlist(s). Saved ${body.playlistIds?.length ?? 0}, scored ${body.matchIds?.length ?? 0}, contacts ${body.contactIds?.length ?? 0} (unverified).`,
+        );
+      } else if (body.mode === "n8n") {
+        setNotice(`n8n discovery ${body.execution?.status}. Refresh after the callback lands.`);
+      } else {
+        setNotice(body.note || "Discovery finished.");
+      }
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Trigger failed.");
+      setError(err instanceof Error ? err.message : "Discovery failed.");
     } finally {
       setBusy(null);
     }
@@ -124,8 +162,8 @@ export default function PlaylistsPage() {
     setBusy("export");
     setError(null);
     try {
-      const query = releaseId ? `?releaseId=${releaseId}` : "";
-      const res = await fetch(`/api/agent/playlists/export${query}`);
+      const listQuery = releaseId ? `?releaseId=${releaseId}` : "";
+      const res = await fetch(`/api/agent/playlists/export${listQuery}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.error || "Export failed.");
@@ -148,23 +186,21 @@ export default function PlaylistsPage() {
   if (loading) return <LoadingState label="Loading playlists" />;
   if (error && playlists.length === 0) return <ErrorState message={error} onRetry={load} />;
 
+  const ready = Boolean(discovery?.discoveryReady);
+
   return (
     <div>
       <PageHeader
         eyebrow="Phase 3"
         title="Playlist Discovery"
-        description="Research Spotify playlists and score them against releases. Discovery runs in n8n with Spotify credentials. No invented contacts."
+        description="Search Spotify for playlists that fit your artist profile and release. Contacts from descriptions stay unverified; nothing is invented."
         actions={
           <>
             <Button type="button" variant="ghost" onClick={() => void exportXlsx()} disabled={busy === "export"}>
               {busy === "export" ? "Exporting…" : "Export XLSX"}
             </Button>
-            <Button
-              type="button"
-              disabled={busy === "spotify_playlist_discovery"}
-              onClick={() => void triggerWorkflow("spotify_playlist_discovery")}
-            >
-              {busy === "spotify_playlist_discovery" ? "Starting…" : "Run discovery"}
+            <Button type="button" disabled={busy === "discover" || !ready} onClick={() => void runDiscovery()}>
+              {busy === "discover" ? "Discovering…" : "Run discovery"}
             </Button>
           </>
         }
@@ -173,41 +209,39 @@ export default function PlaylistsPage() {
       {notice ? <p className="mb-4 text-sm text-[#cfc6d4]">{notice}</p> : null}
       {error ? <p className="mb-4 text-sm text-[#e2c4c8]">{error}</p> : null}
 
-      <div className="mb-4">
-        <UnavailableState
-          title="Spotify credentials live in n8n"
-          detail="Until N8N_WEBHOOK_* and Spotify app credentials are configured, discovery triggers return unavailable. Manual playlist rows and XLSX export still work."
-        />
-      </div>
-
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-[220px] flex-1">
-          <Field label="Score / discover for release">
-            <Select value={releaseId} onChange={(e) => setReleaseId(e.target.value)}>
-              <option value="">All releases</option>
-              {releases.map((release) => (
-                <option key={release.id} value={release.id}>
-                  {release.title}
-                </option>
-              ))}
-            </Select>
-          </Field>
+      {!ready ? (
+        <div className="mb-4">
+          <UnavailableState
+            title="Spotify credentials required"
+            detail="Add SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET from the Spotify Developer Dashboard (Client Credentials). Or configure n8n with Spotify. Manual rows and XLSX export still work."
+          />
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={!releaseId || busy === "playlist_match_scoring"}
-          onClick={() => void triggerWorkflow("playlist_match_scoring")}
-        >
-          Score matches
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={busy === "playlist_description_extraction"}
-          onClick={() => void triggerWorkflow("playlist_description_extraction")}
-        >
-          Extract contacts
+      ) : (
+        <p className="mb-4 rounded-xl border border-[#a894b0]/30 bg-[#8d7a98]/10 px-3 py-2 text-sm text-[#d8d0dc]">
+          {discovery?.note || "Discovery ready."} Spotify: {discovery?.spotify}.
+        </p>
+      )}
+
+      <div className="mb-4 grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
+        <Field label="Score / discover for release">
+          <Select value={releaseId} onChange={(e) => setReleaseId(e.target.value)}>
+            <option value="">All releases / profile genres</option>
+            {releases.map((release) => (
+              <option key={release.id} value={release.id}>
+                {release.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Optional search query">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="e.g. dark techno playlist"
+          />
+        </Field>
+        <Button type="button" disabled={busy === "discover" || !ready} onClick={() => void runDiscovery()}>
+          {busy === "discover" ? "Working…" : "Discover"}
         </Button>
       </div>
 
@@ -258,7 +292,7 @@ export default function PlaylistsPage() {
             {playlists.length === 0 ? (
               <EmptyState
                 title="No playlists yet"
-                detail="Add one manually or run discovery after n8n + Spotify are configured."
+                detail="Run discovery with Spotify credentials, or add one manually."
               />
             ) : (
               <ul className="space-y-2">
@@ -295,7 +329,7 @@ export default function PlaylistsPage() {
             {matches.length === 0 ? (
               <EmptyState
                 title="No scores yet"
-                detail="Run playlist_match_scoring for a release, or wait for n8n callbacks with match payloads."
+                detail="Pick a release and run discovery to score playlist fit from genre/mood overlap."
               />
             ) : (
               <ul className="space-y-2">

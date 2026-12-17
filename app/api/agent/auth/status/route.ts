@@ -16,6 +16,15 @@ export async function GET() {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Status check failed.";
-    return NextResponse.json({ error: message }, { status: 503 });
+    return NextResponse.json(
+      {
+        error: message,
+        setupRequired: null,
+        authenticated: false,
+        user: null,
+        databaseMode: databaseMode(),
+      },
+      { status: 503 },
+    );
   }
 }

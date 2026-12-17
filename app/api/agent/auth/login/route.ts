@@ -8,12 +8,16 @@ import {
   userCount,
   verifyPassword,
 } from "@/lib/agent/auth";
+import { allowRequest, clientIp } from "@/lib/agent/rate-limit";
 import { loginSchema, zodError } from "@/lib/agent/validation";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    if (!allowRequest(`login:${clientIp(request)}`, 20, 15 * 60_000)) {
+      return NextResponse.json({ error: "Too many sign-in attempts. Try again later." }, { status: 429 });
+    }
     if ((await userCount()) === 0) {
       return NextResponse.json({ error: "Create the owner account first." }, { status: 409 });
     }

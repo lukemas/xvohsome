@@ -5,8 +5,24 @@ import pg from "pg";
 
 export type QueryResultRow = Record<string, unknown>;
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+function databaseUrl(): string {
+  return process.env.DATABASE_URL?.trim() ?? "";
+}
+
+function publishedApp(): boolean {
+  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+}
+
+function pgPool(url: string): pg.Pool {
+  const disableSsl = /sslmode=disable/i.test(url);
+  const requireSsl =
+    publishedApp() || /sslmode=(require|verify-ca|verify-full)/i.test(url);
+  return new pg.Pool({
+    connectionString: url,
+    max: 5,
+    ssl: !disableSsl && requireSsl ? { rejectUnauthorized: false } : undefined,
+  });
+}
 
 type Cache = {
   dbPool?: pg.Pool;
@@ -17,11 +33,11 @@ type Cache = {
 const cache = globalThis as unknown as Cache;
 
 export function databaseMode(): "postgres" | "pglite" | "unconfigured" {
-  if (databaseUrl !== "") return "postgres";
+  if (databaseUrl() !== "") return "postgres";
   const building =
     process.env.npm_lifecycle_event === "build" ||
     process.env.NEXT_PHASE === "phase-production-build";
-  if ((published || process.env.NODE_ENV === "production") && !building) {
+  if ((publishedApp() || process.env.NODE_ENV === "production") && !building) {
     return "unconfigured";
   }
   return "pglite";
@@ -39,15 +55,16 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  if (databaseUrl !== "") {
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+  const url = databaseUrl();
+  if (url !== "") {
+    cache.dbPool ??= pgPool(url);
     return (await cache.dbPool.query(text, params)).rows as T[];
   }
 
   const building =
     process.env.npm_lifecycle_event === "build" ||
     process.env.NEXT_PHASE === "phase-production-build";
-  if ((published || process.env.NODE_ENV === "production") && !building) {
+  if ((publishedApp() || process.env.NODE_ENV === "production") && !building) {
     throw new Error(
       "DATABASE_URL is not set. Configure PostgreSQL (Supabase or another Postgres host) before running the Marketing Agent in production.",
     );
@@ -83,8 +100,9 @@ async function migrate(): Promise<void> {
   for (const file of files) {
     if (done.has(file)) continue;
     const migration = await readFile(path.join(process.cwd(), "migrations", file), "utf8");
-    if (databaseUrl !== "") {
-      cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
+    const url = databaseUrl();
+    if (url !== "") {
+      cache.dbPool ??= pgPool(url);
       const client = await cache.dbPool.connect();
       try {
         await client.query("begin");

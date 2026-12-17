@@ -45,7 +45,9 @@ export async function putObject(storageKey: string, bytes: Buffer, mimeType: str
     return "supabase";
   }
 
-  if (process.env.NODE_ENV === "production") {
+  // Cursor-hosted apps have no durable disk; allow local writes for demos when Supabase is unset.
+  // Files do not survive restarts — configure Supabase for real uploads.
+  if (process.env.NODE_ENV === "production" && !(process.env.CURSOR_APP_ID?.trim())) {
     throw new Error(
       "Supabase Storage is not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and SUPABASE_STORAGE_BUCKET.",
     );

@@ -20,13 +20,23 @@ export type AgentSession = {
   workspaceId: string;
 };
 
-function authSecret(): string {
+/** Shared secret for sessions, password hashing, and OAuth token encryption. */
+export function resolveAuthSecret(): string {
   const secret = process.env.AUTH_SECRET?.trim() ?? "";
   if (secret !== "") return secret;
+  // Cursor-hosted apps get a stable per-app secret without asking the owner for one.
+  const appId = process.env.CURSOR_APP_ID?.trim() ?? "";
+  if (appId !== "") {
+    return createHash("sha256").update(`xv-agent-auth:${appId}`).digest("hex");
+  }
   if (process.env.NODE_ENV === "production") {
     throw new Error("AUTH_SECRET is not set.");
   }
   return "dev-only-auth-secret-not-for-production";
+}
+
+function authSecret(): string {
+  return resolveAuthSecret();
 }
 
 export async function hashPassword(password: string): Promise<string> {

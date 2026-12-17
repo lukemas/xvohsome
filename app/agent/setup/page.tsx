@@ -17,13 +17,26 @@ export default function SetupPage() {
   useEffect(() => {
     (async () => {
       const res = await fetch("/api/agent/auth/status");
-      const body = await res.json();
-      if (!body.setupRequired) {
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(body.error || "Could not check whether setup is needed.");
+        setLoading(false);
+        return;
+      }
+      if (body.setupRequired === true) {
+        setLoading(false);
+        return;
+      }
+      if (body.setupRequired === false) {
         router.replace(body.authenticated ? "/agent" : "/agent/login");
         return;
       }
+      setError("Could not check whether setup is needed.");
       setLoading(false);
-    })().catch(() => setLoading(false));
+    })().catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : "Could not check whether setup is needed.");
+      setLoading(false);
+    });
   }, [router]);
 
   async function onSubmit(event: React.FormEvent) {
@@ -35,7 +48,7 @@ export default function SetupPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, email, password }),
     });
-    const body = await res.json();
+    const body = await res.json().catch(() => ({}));
     setSaving(false);
     if (!res.ok) {
       setError(body.error || "Setup failed.");
@@ -46,6 +59,17 @@ export default function SetupPage() {
 
   if (loading) {
     return <AuthFrame title="Create owner account">Checking setup…</AuthFrame>;
+  }
+
+  if (error && !name && !email && !password) {
+    return (
+      <AuthFrame title="Create owner account" detail="First run only.">
+        <p className="text-sm text-[#e2c4c8]">{error}</p>
+        <p className="mt-4 text-sm text-[#9a958f]">
+          Refresh this page. If it keeps failing, the hosted database may not be ready yet.
+        </p>
+      </AuthFrame>
+    );
   }
 
   return (

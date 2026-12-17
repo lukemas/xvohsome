@@ -3,16 +3,16 @@ services:
     image: mysql:8.0
     container_name: xvo_mysql
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: xvo
-      MYSQL_USER: xvo
-      MYSQL_PASSWORD: xvo
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-xvo}
+      MYSQL_USER: ${MYSQL_USER:-xvo}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -uroot -proot --silent"]
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 10s
       retries: 10
 
