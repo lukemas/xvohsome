@@ -23,6 +23,11 @@ export type AgentSession = {
 function authSecret(): string {
   const secret = process.env.AUTH_SECRET?.trim() ?? "";
   if (secret !== "") return secret;
+  // Cursor-hosted apps get a stable per-app secret without asking the owner for one.
+  const appId = process.env.CURSOR_APP_ID?.trim() ?? "";
+  if (appId !== "") {
+    return createHash("sha256").update(`xv-agent-auth:${appId}`).digest("hex");
+  }
   if (process.env.NODE_ENV === "production") {
     throw new Error("AUTH_SECRET is not set.");
   }
