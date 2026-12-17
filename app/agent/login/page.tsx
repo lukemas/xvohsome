@@ -15,8 +15,13 @@ export default function LoginPage() {
   useEffect(() => {
     (async () => {
       const res = await fetch("/api/agent/auth/status");
-      const body = await res.json();
-      if (body.setupRequired) {
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(body.error || "Could not check sign-in status.");
+        setLoading(false);
+        return;
+      }
+      if (body.setupRequired === true) {
         router.replace("/agent/setup");
         return;
       }
@@ -25,7 +30,10 @@ export default function LoginPage() {
         return;
       }
       setLoading(false);
-    })().catch(() => setLoading(false));
+    })().catch((err: unknown) => {
+      setError(err instanceof Error ? err.message : "Could not check sign-in status.");
+      setLoading(false);
+    });
   }, [router]);
 
   async function onSubmit(event: React.FormEvent) {

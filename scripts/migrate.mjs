@@ -11,8 +11,14 @@ if (url === "" || files.length === 0) {
   process.exit(0);
 }
 
+const migrateUrl = process.env.DATABASE_URL_UNPOOLED?.trim() || url;
+const disableSsl = /sslmode=disable/i.test(migrateUrl);
+const requireSsl =
+  (process.env.CURSOR_APP_ID?.trim() ?? "") !== "" ||
+  /sslmode=(require|verify-ca|verify-full)/i.test(migrateUrl);
 const client = new pg.Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
+  connectionString: migrateUrl,
+  ssl: !disableSsl && requireSsl ? { rejectUnauthorized: false } : undefined,
 });
 await client.connect();
 try {
