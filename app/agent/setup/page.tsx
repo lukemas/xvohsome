@@ -28,7 +28,7 @@ export default function SetupPage() {
         return;
       }
       if (body.setupRequired === false) {
-        router.replace(body.authenticated ? "/agent" : "/agent/login");
+        router.replace(body.authenticated ? "/agent" : "/agent/login?setup=complete");
         return;
       }
       setError("Could not check whether setup is needed.");

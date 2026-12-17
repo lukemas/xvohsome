@@ -135,6 +135,29 @@ export async function findUserByEmail(email: string): Promise<(AgentUser & { pas
   return rows[0] ?? null;
 }
 
+export async function findOwnerUser(): Promise<AgentUser | null> {
+  const rows = await sql<AgentUser>(
+    `select u.id, u.email, u.name
+     from users u
+     join workspace_members m on m.user_id = u.id
+     where m.role = 'owner'
+     order by u.created_at asc
+     limit 1`,
+  );
+  if (rows[0]) return rows[0];
+  const fallback = await sql<AgentUser>(`select id, email, name from users order by created_at asc limit 1`);
+  return fallback[0] ?? null;
+}
+
+export async function resetOwnerPassword(password: string): Promise<AgentUser> {
+  const owner = await findOwnerUser();
+  if (!owner) throw new Error("No owner account exists yet. Create one on setup.");
+  const passwordHash = await hashPassword(password);
+  await sql(`update users set password_hash = $2, updated_at = now() where id = $1`, [owner.id, passwordHash]);
+  await sql(`delete from sessions where user_id = $1`, [owner.id]);
+  return owner;
+}
+
 export async function workspaceForUser(userId: string): Promise<string | null> {
   const rows = await sql<{ workspace_id: string }>(
     `select workspace_id from workspace_members where user_id = $1 order by created_at asc limit 1`,
