@@ -26,6 +26,7 @@ import {
   upsertSocialAccount,
 } from "./phase4";
 import type { SocialAccountStatus, SocialPlatform } from "./phase4-types";
+import { createMarketingReport } from "./phase5";
 
 const PLATFORMS = new Set(["instagram", "tiktok", "youtube", "facebook", "other"]);
 const CONTENT_TYPES = new Set(["post", "reel", "story", "short", "video", "carousel", "other"]);
@@ -93,11 +94,13 @@ export async function applyN8nDomainOutput(input: {
   outreachIds: string[];
   publicationIds: string[];
   scheduledPostIds: string[];
+  reportIds: string[];
 }> {
   const output = input.output ?? {};
   const contentIds: string[] = [];
   const approvalIds: string[] = [];
   const playlistIds: string[] = [];
+  const reportIds: string[] = [];
   const outreachIds: string[] = [];
   const publicationIds: string[] = [];
   const scheduledPostIds: string[] = [];
@@ -638,6 +641,34 @@ export async function applyN8nDomainOutput(input: {
     });
   }
 
+  const reportList = Array.isArray(output.marketingReports)
+    ? output.marketingReports
+    : Array.isArray(output.marketing_reports)
+      ? output.marketing_reports
+      : output.report
+        ? [output.report]
+        : [];
+  for (const raw of reportList) {
+    const item = asRecord(raw);
+    if (!item) continue;
+    const metrics = asRecord(item.metrics);
+    if (!metrics || Object.keys(metrics).length === 0) continue; // never invent report numbers
+    const reportTypeRaw = asString(item.reportType ?? item.report_type, "daily");
+    const reportType =
+      reportTypeRaw === "weekly" || reportTypeRaw === "custom" ? reportTypeRaw : "daily";
+    const id = await createMarketingReport({
+      workspaceId: input.workspaceId,
+      reportType,
+      title: asString(item.title, "Marketing report"),
+      periodStart: asString(item.periodStart ?? item.period_start) || null,
+      periodEnd: asString(item.periodEnd ?? item.period_end) || null,
+      summary: asString(item.summary),
+      metrics,
+      sourceExecutionId: input.executionId,
+    });
+    reportIds.push(id);
+  }
+
   const aiTaskId = asString(output.aiTaskId ?? output.ai_task_id);
   if (aiTaskId) {
     await updateAiTask(aiTaskId, {
@@ -661,5 +692,6 @@ export async function applyN8nDomainOutput(input: {
     outreachIds,
     publicationIds,
     scheduledPostIds,
+    reportIds,
   };
 }

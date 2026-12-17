@@ -100,6 +100,7 @@ export async function POST(request: Request) {
             outreachCount: applied.outreachIds.length,
             publicationCount: applied.publicationIds.length,
             scheduledPostCount: applied.scheduledPostIds.length,
+            reportCount: applied.reportIds.length,
           }
         : null,
     });

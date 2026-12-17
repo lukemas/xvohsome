@@ -1,0 +1,74 @@
+[
+  {
+    "workflowKey": "automation_smoke",
+    "file": "automation_smoke.json",
+    "webhookPath": "webhook/xvohsome/automation-smoke",
+    "name": "xvohsome · Automation smoke"
+  },
+  {
+    "workflowKey": "ai_marketing_strategy",
+    "file": "ai_marketing_strategy.json",
+    "webhookPath": "webhook/xvohsome/ai-marketing-strategy",
+    "name": "xvohsome · AI marketing strategy"
+  },
+  {
+    "workflowKey": "generate_social_content",
+    "file": "generate_social_content.json",
+    "webhookPath": "webhook/xvohsome/generate-social-content",
+    "name": "xvohsome · Generate social content"
+  },
+  {
+    "workflowKey": "spotify_playlist_discovery",
+    "file": "spotify_playlist_discovery.json",
+    "webhookPath": "webhook/xvohsome/spotify-playlist-discovery",
+    "name": "xvohsome · Spotify playlist discovery"
+  },
+  {
+    "workflowKey": "curator_outreach_preparation",
+    "file": "curator_outreach_preparation.json",
+    "webhookPath": "webhook/xvohsome/curator-outreach-preparation",
+    "name": "xvohsome · Curator outreach preparation"
+  },
+  {
+    "workflowKey": "publish_instagram",
+    "file": "publish_instagram.json",
+    "webhookPath": "webhook/xvohsome/publish-instagram",
+    "name": "xvohsome · Publish Instagram"
+  },
+  {
+    "workflowKey": "publish_tiktok",
+    "file": "publish_tiktok.json",
+    "webhookPath": "webhook/xvohsome/publish-tiktok",
+    "name": "xvohsome · Publish TikTok"
+  },
+  {
+    "workflowKey": "publish_youtube",
+    "file": "publish_youtube.json",
+    "webhookPath": "webhook/xvohsome/publish-youtube",
+    "name": "xvohsome · Publish YouTube"
+  },
+  {
+    "workflowKey": "collect_social_analytics",
+    "file": "collect_social_analytics.json",
+    "webhookPath": "webhook/xvohsome/collect-social-analytics",
+    "name": "xvohsome · Collect social analytics"
+  },
+  {
+    "workflowKey": "daily_marketing_report",
+    "file": "daily_marketing_report.json",
+    "webhookPath": "webhook/xvohsome/daily-marketing-report",
+    "name": "xvohsome · Daily marketing report"
+  },
+  {
+    "workflowKey": "schedule_social_publication",
+    "file": "schedule_social_publication.json",
+    "webhookPath": "webhook/xvohsome/schedule-social-publication",
+    "name": "xvohsome · Schedule social publication"
+  },
+  {
+    "workflowKey": "status_synchronization",
+    "file": "status_synchronization.json",
+    "webhookPath": "webhook/xvohsome/status-synchronization",
+    "name": "xvohsome · Status synchronization"
+  }
+]
