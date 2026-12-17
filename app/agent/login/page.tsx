@@ -11,6 +11,9 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [recoverAvailable, setRecoverAvailable] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -29,6 +32,10 @@ export default function LoginPage() {
         router.replace("/agent");
         return;
       }
+      if (typeof body.ownerEmail === "string" && body.ownerEmail) {
+        setEmail(body.ownerEmail);
+      }
+      setRecoverAvailable(Boolean(body.recoverAvailable));
       setLoading(false);
     })().catch((err: unknown) => {
       setError(err instanceof Error ? err.message : "Could not check sign-in status.");
@@ -58,8 +65,33 @@ export default function LoginPage() {
     return <AuthFrame title="Sign in">Checking session…</AuthFrame>;
   }
 
+  async function onRecover(event: React.FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    const res = await fetch("/api/agent/auth/recover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: newPassword }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setSaving(false);
+    if (!res.ok) {
+      setError(body.error || "Could not reset the owner password.");
+      return;
+    }
+    router.replace("/agent");
+  }
+
   return (
-    <AuthFrame title="Sign in" detail="Private access to the xvohsome Marketing Agent.">
+    <AuthFrame
+      title="Sign in"
+      detail={
+        recoverAvailable
+          ? "An owner account already exists on this hosted app. Sign in, or set a new password with your Grok Build account."
+          : "Private access to the xvohsome Marketing Agent."
+      }
+    >
       <form className="space-y-4" onSubmit={onSubmit}>
         <Field label="Email">
           <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -67,11 +99,43 @@ export default function LoginPage() {
         <Field label="Password">
           <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </Field>
-        {error ? <p className="text-sm text-[#e2c4c8]">{error}</p> : null}
+        {error && !recovering ? <p className="text-sm text-[#e2c4c8]">{error}</p> : null}
         <Button type="submit" disabled={saving}>
-          {saving ? "Signing in…" : "Sign in"}
+          {saving && !recovering ? "Signing in…" : "Sign in"}
         </Button>
       </form>
+      {recoverAvailable ? (
+        <div className="mt-6 border-t border-white/8 pt-4">
+          {!recovering ? (
+            <button
+              type="button"
+              className="text-sm text-[#a894b0] hover:text-[#ece8e4]"
+              onClick={() => {
+                setRecovering(true);
+                setError(null);
+              }}
+            >
+              Set a new owner password
+            </button>
+          ) : (
+            <form className="space-y-4" onSubmit={onRecover}>
+              <Field label="New password">
+                <Input
+                  type="password"
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  required
+                />
+              </Field>
+              {error ? <p className="text-sm text-[#e2c4c8]">{error}</p> : null}
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving…" : "Save new password"}
+              </Button>
+            </form>
+          )}
+        </div>
+      ) : null}
     </AuthFrame>
   );
 }

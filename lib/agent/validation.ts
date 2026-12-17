@@ -14,6 +14,10 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const recoverSchema = z.object({
+  password: passwordSchema,
+});
+
 const optionalUrl = z
   .string()
   .trim()
