@@ -276,6 +276,30 @@ export const publishQueueSchema = z.object({
   triggerNow: z.boolean().optional(),
 });
 
+export const plannerGenerateSchema = z.object({
+  trackTitle: z.string().trim().min(1).max(200),
+  releaseId: z.string().uuid().optional(),
+  releaseTitle: z.string().trim().min(1).max(200).optional(),
+  mood: z.string().trim().max(200).optional(),
+  createRelease: z.boolean().optional(),
+});
+
+export const plannerScheduleItemSchema = z.object({
+  contentItemId: z.string().uuid(),
+  title: z.string().max(300).optional(),
+  caption: z.string().max(8000).optional(),
+  hashtags: z.array(z.string().trim().min(1).max(80)).max(40).optional(),
+  videoConcept: z.string().max(8000).optional(),
+  visualDirection: z.string().max(8000).optional(),
+  cta: z.string().max(1000).optional(),
+  scheduledFor: optionalDateTime,
+  submitForApproval: z.boolean().optional(),
+});
+
+export const plannerScheduleSchema = z.object({
+  items: z.array(plannerScheduleItemSchema).min(1).max(12),
+});
+
 export function splitList(value: string): string[] {
   return value
     .split(",")

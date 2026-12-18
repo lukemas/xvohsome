@@ -79,8 +79,13 @@ export default function DashboardPage() {
         description="Live workspace data from Supabase/Postgres. Automation status comes from the n8n integration layer; missing platforms stay unavailable."
         actions={
           <>
+            <Link href="/agent/planner">
+              <Button type="button">Social Planner</Button>
+            </Link>
             <Link href="/agent/releases/new">
-              <Button type="button">New release</Button>
+              <Button type="button" variant="ghost">
+                New release
+              </Button>
             </Link>
             <Link href="/agent/campaigns">
               <Button type="button" variant="ghost">
